@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin TKA - SDN Tambahrejo 02</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --logo-url: url('https://lh3.googleusercontent.com/d/1MdFkqvAdllgeAjiCdkeD8g2z6nX710zu');
+        }
+        .watermark-bg {
+            position: relative;
+        }
+        .watermark-bg::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: var(--logo-url);
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 300px auto;
+            opacity: 0.05;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .watermark-bg > * {
+            position: relative;
+            z-index: 1;
+        }
+        .soal-judul-format {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .soal-teks-format {
+            text-align: justify;
+            white-space: pre-line;
+            line-height: 1.7;
+        }
+        @media print {
+            body { background: white; color: black; font-size: 12pt; }
+            header, button, nav, .no-print { display: none !important; }
+            .watermark-bg::before { opacity: 0.03; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans text-slate-800">
+
+    <!-- HALAMAN LOGIN ADMINISTRATOR -->
+    <div id="view-admin-login" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-lg border border-slate-200 p-6 space-y-5">
+            <div class="text-center space-y-2">
+                <img src="https://lh3.googleusercontent.com/d/1MdFkqvAdllgeAjiCdkeD8g2z6nX710zu" alt="Logo Sekolah" class="h-20 mx-auto object-contain">
+                <div class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">
+                    PANEL ADMINISTRATOR
+                </div>
+                <h1 class="text-xl font-bold text-indigo-700">TKA 2026 SDN Tambahrejo 02</h1>
+                <p class="text-xs text-indigo-600">Silakan pilih Username dan masukkan Password Admin</p>
+            </div>
+
+            <form onsubmit="loginAdmin(event)" class="space-y-4">
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-sm font-medium text-slate-700">Username Admin</label>
+                        <button type="button" onclick="tarikKredensialAdminDariServer(true)" class="text-[11px] text-indigo-600 hover:text-indigo-800 font-medium">
+                            🔄 Muat Ulang User
+                        </button>
+                    </div>
+                    <select id="login-username" required class="w-full px-3 py-2 border rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                        <option value="">-- Memuat daftar user dari UserAdmin... --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required placeholder="Masukkan password admin" class="w-full px-3 py-2 pr-10 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', 'icon-eye-login')" title="Tampilkan / Sembunyikan Password" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-600 hover:text-slate-900 focus:outline-none">
+                            <span id="icon-eye-login" class="inline-flex items-center justify-center text-base leading-none">👁️</span>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-login-submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm">
+                    🔐 Masuk Ruang Administrator
+                </button>
+            </form>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-500 text-center space-y-1">
+                <p>Daftar user tersinkron otomatis dengan sheet <strong>UserAdmin</strong> pada Spreadsheet.</p>
+                <p id="sync-login-status" class="text-indigo-600 font-medium">Menyelaraskan akun dari server...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD UTAMA ADMINISTRATOR -->
+    <div id="view-admin-dashboard" class="hidden">
+        <!-- Header / Navbar -->
+        <header class="bg-slate-800 text-white shadow-md">
+            <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center space-x-3">
+                    <img src="https://lh3.googleusercontent.com/d/1MdFkqvAdllgeAjiCdkeD8g2z6nX710zu" alt="Logo" class="h-10 w-10 object-contain bg-white rounded-lg p-1">
+                    <div>
+                        <h1 class="text-lg font-bold leading-tight">Ruang Administrator</h1>
+                        <p class="text-xs text-slate-300">TKA 2026 SDN Tambahrejo 02</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="text-xs bg-slate-700 px-3 py-1.5 rounded-lg text-slate-200">
+                        Proktor: <strong id="lbl-active-user" class="text-amber-400">admin</strong>
+                    </span>
+                    <button type="button" onclick="logoutAdmin()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                        Keluar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigasi Tab Utama -->
+        <main class="max-w-6xl mx-auto p-4 mt-4 space-y-6">
+            <div class="bg-white p-2 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap gap-2">
+                <button type="button" onclick="gantiTab('monitoring')" id="nav-monitoring" class="px-4 py-2 text-sm font-bold bg-indigo-600 text-white rounded-xl transition">
+                    📡 Pemantauan Peserta (Live)
+                </button>
+                <button type="button" onclick="gantiTab('peserta')" id="nav-peserta" class="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition">
+                    🪪 Daftar Peserta Tes
+                </button>
+                <button type="button" onclick="gantiTab('paket')" id="nav-paket" class="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition">
+                    📚 Manajemen Paket & Butir Soal
+                </button>
+                <button type="button" onclick="gantiTab('jadwal')" id="nav-jadwal" class="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition">
+                    🔑 Jadwal, Durasi & Token
+                </button>
+                <button type="button" onclick="gantiTab('rekap')" id="nav-rekap" class="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition">
+                    📊 Rekap Nilai Sesi
+                </button>
+                <button type="button" onclick="gantiTab('akun')" id="nav-akun" class="px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition">
+                    🛡️ Keamanan & Server
+                </button>
+            </div>
+
+            <!-- TAB 1: PEMANTAUAN PESERTA -->
+            <section id="tab-monitoring" class="space-y-4">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500">Total Peserta Terpantau</p>
+                        <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500">Sedang Mengerjakan</p>
+                        <p id="stat-aktif" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500">Selesai Tes</p>
+                        <p id="stat-selesai" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500">Dihentikan</p>
+                        <p id="stat-blokir" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Daftar Peserta Aktif & Kontrol Sesi</h2>
+                            <p class="text-xs text-slate-500">Pantau status pengerjaan, sisa waktu, atau hentikan tes peserta jika terindikasi kecurangan.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filter-monitor-paket" onchange="renderTabelMonitoring()" class="px-3 py-1.5 border rounded-lg text-xs bg-white outline-none">
+                                <option value="">-- Semua Paket Soal --</option>
+                            </select>
+                            <label class="flex items-center space-x-1.5 text-xs bg-slate-100 px-3 py-1.5 rounded-lg cursor-pointer">
+                                <input type="checkbox" id="toggle-auto-refresh" checked onchange="aturAutoRefreshMonitoring()" class="rounded text-indigo-600">
+                                <span>Auto-Sync (15 dtk)</span>
+                            </label>
+                            <button type="button" onclick="muatPesertaAktif()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🔄 Segarkan Data
+                            </button>
+                            <button type="button" onclick="tutupSemuaSesiAktif()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🛑 Tutup Sesi Ujian
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border rounded-xl">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 border-b">
+                                <tr>
+                                    <th class="p-3 border">No</th>
+                                    <th class="p-3 border">Nama Peserta</th>
+                                    <th class="p-3 border">NISN / User ID</th>
+                                    <th class="p-3 border">Paket Soal</th>
+                                    <th class="p-3 border text-center">Sisa Waktu</th>
+                                    <th class="p-3 border text-center">Status</th>
+                                    <th class="p-3 border text-center">Sinkron Terakhir</th>
+                                    <th class="p-3 border text-center">Tindakan Proktor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-monitoring">
+                                <tr><td colspan="8" class="p-6 text-center text-slate-400">Memuat data peserta dari server...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB DAFTAR PESERTA TES & CETAK KARTU TES -->
+            <section id="tab-peserta" class="hidden space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Daftar Peserta Tes (Sheet "Peserta")</h2>
+                            <p class="text-xs text-slate-500">Data peserta disinkronkan dari sheet <strong>Peserta</strong>. Cetak kartu peserta ukuran standar ID Card/ATM (8 kartu per lembar A4).</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="cari-peserta-input" oninput="renderTabelDaftarPeserta()" placeholder="Cari Nama / User ID / Sekolah..." class="px-3 py-1.5 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" onclick="muatDaftarPeserta(true)" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🔄 Segarkan Peserta
+                            </button>
+                            <button type="button" onclick="cetakKartuPesertaTerpilih()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🖨️ Cetak Kartu Terpilih
+                            </button>
+                            <button type="button" onclick="cetakSemuaKartuPeserta()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🪪 Cetak Semua Kartu Tes (A4)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-between items-center text-xs text-slate-600 bg-slate-50 px-4 py-2.5 rounded-xl border">
+                        <div>
+                            Total Peserta Terdaftar: <strong id="total-peserta-terdaftar" class="text-indigo-700">0</strong> Siswa
+                        </div>
+                        <div class="text-[11px] text-slate-500">
+                            Format Cetak: Kertas <strong>A4</strong> • Ukuran Kartu <strong>85.6 mm × 53.98 mm</strong> (Standar ID Card / ATM, 8 Kartu/Halaman)
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border rounded-xl max-h-[540px] overflow-y-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 border-b sticky top-0 z-10">
+                                <tr>
+                                    <th class="p-3 border text-center w-10">
+                                        <input type="checkbox" id="check-all-peserta" onchange="togglePilihSemuaPeserta(this)" class="rounded text-indigo-600">
+                                    </th>
+                                    <th class="p-3 border text-center w-12">No</th>
+                                    <th class="p-3 border">User ID / NISN</th>
+                                    <th class="p-3 border">Password</th>
+                                    <th class="p-3 border">Nama Peserta</th>
+                                    <th class="p-3 border">Tanggal Lahir</th>
+                                    <th class="p-3 border">Asal Sekolah</th>
+                                    <th class="p-3 border text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-daftar-peserta">
+                                <tr><td colspan="8" class="p-6 text-center text-slate-400">Memuat daftar peserta dari Spreadsheet...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: MANAJEMEN PAKET & BUTIR SOAL -->
+            <section id="tab-paket" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                        <h3 class="font-bold text-base text-indigo-700">Sinkronisasi & Tambah Paket Baru</h3>
+                        <p class="text-xs text-slate-500">Tarik paket soal terbaru dari Google Spreadsheet atau buat paket soal baru secara langsung.</p>
+                        <button type="button" onclick="sinkronisasiSoalManual()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-lg text-xs font-medium transition">
+                            🔄 Tarik / Sinkron Paket dari Spreadsheet
+                        </button>
+                        <hr>
+                        <form onsubmit="tambahPaketBaru(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ID Paket (Unik)</label>
+                                <input type="text" id="new-paket-id" required placeholder="Cth: PAKET_04" class="w-full px-3 py-2 border rounded-lg text-xs uppercase outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Nama Paket Soal</label>
+                                <input type="text" id="new-paket-title" required placeholder="Cth: Simulasi TKA Paket 4" class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg text-xs font-medium transition">
+                                + Buat Paket Baru
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex justify-between items-center border-b pb-2">
+                            <h3 class="font-bold text-base text-indigo-700">Input Butir Soal ke Paket</h3>
+                            <span class="text-[11px] text-slate-500">Mendukung PG, Checkbox, & Grid Kategori</span>
+                        </div>
+                        <form onsubmit="tambahButirSoal(event)" class="space-y-3">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">Pilih Paket Tujuan</label>
+                                    <select id="input-soal-paket" required class="w-full px-3 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">Tipe Soal</label>
+                                    <select id="input-soal-type" onchange="ubahFormTipeSoal()" class="w-full px-3 py-2 border rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500">
+                                        <option value="mc">Pilihan Ganda (1 Jawaban Benar)</option>
+                                        <option value="checkbox">Checkbox / MCMA (Minimal 2 Jawaban)</option>
+                                        <option value="grid">Grid Kategori (Benar/Salah atau Sesuai/Tidak)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Judul Bacaan (Opsional - akan tampil tebal di tengah)</label>
+                                <input type="text" id="input-soal-judul" placeholder="Cth: Menjaga Kelestarian Hutan Mangrove" class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Teks Bacaan / Teks Pertanyaan</label>
+                                <textarea id="input-soal-teks" rows="3" required placeholder="Tulis bacaan atau pertanyaan di sini..." class="w-full px-3 py-2 border rounded-lg text-xs outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                            </div>
+
+                            <div id="box-opsi-mc-cb" class="space-y-2 bg-slate-50 p-3 rounded-xl border">
+                                <p class="text-xs font-bold text-slate-700">Pilihan Jawaban (A - E)</p>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                    <input type="text" id="opt-a" placeholder="Opsi A" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                                    <input type="text" id="opt-b" placeholder="Opsi B" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                                    <input type="text" id="opt-c" placeholder="Opsi C" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                                    <input type="text" id="opt-d" placeholder="Opsi D" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                                    <input type="text" id="opt-e" placeholder="Opsi E (Opsional)" class="px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                                </div>
+                                <div class="pt-1">
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">Kunci Jawaban (Cth PG: <strong>A</strong> | Cth Checkbox: <strong>A,C</strong>)</label>
+                                    <input type="text" id="kunci-mc-cb" placeholder="A atau A,C" class="w-full px-3 py-1.5 border rounded-lg text-xs uppercase font-bold bg-white">
+                                </div>
+                            </div>
+
+                            <div id="box-opsi-grid" class="hidden space-y-2 bg-slate-50 p-3 rounded-xl border">
+                                <p class="text-xs font-bold text-slate-700">Pengaturan Kisi / Tabel Pernyataan</p>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Label Kolom (pisahkan dengan koma, default: Sesuai, Tidak Sesuai)</label>
+                                    <input type="text" id="grid-cols" value="Sesuai, Tidak Sesuai" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Daftar Pernyataan (pisahkan tiap pernyataan dengan tanda <strong>|</strong> )</label>
+                                    <textarea id="grid-rows" rows="2" placeholder="Pernyataan 1 | Pernyataan 2 | Pernyataan 3" class="w-full px-3 py-1.5 border rounded-lg text-xs bg-white"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-600 mb-1">Kunci Jawaban Indeks Kolom (0 = kolom pertama, 1 = kolom kedua. Cth: <strong>0,1,0</strong>)</label>
+                                    <input type="text" id="kunci-grid" placeholder="0,1,0" class="w-full px-3 py-1.5 border rounded-lg text-xs font-bold bg-white">
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end gap-2 pt-2">
+                                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-medium transition">
+                                    💾 Simpan Butir Soal ke Paket & Sinkron Server
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center border-b pb-3">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-800">Daftar Paket Soal Tersedia</h3>
+                            <p class="text-xs text-slate-500">Pilih untuk mengunduh lembar soal <strong>dengan kunci jawaban</strong> atau <strong>tanpa kunci jawaban</strong> (PDF).</p>
+                        </div>
+                    </div>
+                    <div id="admin-daftar-paket" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- TAB 3: PENGATURAN JADWAL, DURASI & TOKEN PER PAKET -->
+            <section id="tab-jadwal" class="hidden space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Pengaturan Jadwal Sesi, Durasi & Token per Paket</h2>
+                            <p class="text-xs text-slate-500">Atur token unik, durasi pengerjaan (menit), serta waktu mulai dan berakhirnya tes untuk setiap paket soal.</p>
+                        </div>
+                        <button type="button" onclick="simpanSemuaPengaturanSesi()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-medium transition">
+                            💾 Simpan & Sinkronkan Semua Pengaturan ke Server
+                        </button>
+                    </div>
+
+                    <div id="container-jadwal-token" class="space-y-4"></div>
+                </div>
+            </section>
+
+            <!-- TAB 4: REKAP NILAI PER SESI / PAKET -->
+            <section id="tab-rekap" class="hidden space-y-4">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Rekap Nilai Peserta per Sesi / Paket</h2>
+                            <p class="text-xs text-slate-500">Filter hasil tes berdasarkan paket atau tanggal sesi, lalu unduh CSV atau cetak laporan nilai.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filter-rekap-paket" onchange="renderTabelRekap(globalRekapCache)" class="px-3 py-1.5 border rounded-lg text-xs bg-white outline-none">
+                                <option value="">-- Semua Paket Soal --</option>
+                            </select>
+                            <input type="date" id="filter-rekap-tanggal" onchange="renderTabelRekap(globalRekapCache)" class="px-3 py-1.5 border rounded-lg text-xs bg-white outline-none">
+                            <button type="button" onclick="muatRekapNilaiAdmin()" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🔄 Segarkan
+                            </button>
+                            <button type="button" onclick="downloadRekapPerPaket()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                📥 Download CSV
+                            </button>
+                            <button type="button" onclick="cetakRekapNilai()" class="bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                                🖨️ Cetak Rekap
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-xl overflow-x-auto bg-white max-h-[500px] overflow-y-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 border-b sticky top-0">
+                                <tr>
+                                    <th class="p-3 border">No</th>
+                                    <th class="p-3 border">Waktu Submit</th>
+                                    <th class="p-3 border">Nama Lengkap</th>
+                                    <th class="p-3 border">NISN / No. Tes</th>
+                                    <th class="p-3 border">Paket Soal</th>
+                                    <th class="p-3 border text-center">Poin Perolehan</th>
+                                    <th class="p-3 border text-center">Nilai Akhir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-tabel-rekap">
+                                <tr><td colspan="7" class="p-6 text-center text-slate-400">Memuat data rekap nilai...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: KEAMANAN AKUN & SERVER -->
+            <section id="tab-akun" class="hidden space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-base text-slate-800">Ubah Password Admin</h3>
+                            <button type="button" onclick="tarikKredensialAdminDariServer(true)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">
+                                🔄 Tarik dari Sheet UserAdmin
+                            </button>
+                        </div>
+                        <form onsubmit="ubahKredensialAdmin(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Username Admin (Tidak Dapat Diubah)</label>
+                                <input type="text" id="user-aktif-readonly" readonly class="w-full px-3 py-2 border rounded-lg text-sm bg-slate-100 text-slate-600 font-semibold outline-none cursor-not-allowed">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Password Lama (Wajib Verifikasi)</label>
+                                <div class="relative">
+                                    <input type="password" id="pass-lama" required placeholder="Masukkan password lama Anda" class="w-full px-3 py-2 pr-10 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="togglePasswordVisibility('pass-lama', 'icon-eye-lama')" title="Tampilkan / Sembunyikan Password" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-600 hover:text-slate-900 focus:outline-none">
+                                        <span id="icon-eye-lama" class="inline-flex items-center justify-center text-base leading-none">👁️</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Password Baru (Minimal 6 karakter)</label>
+                                <div class="relative">
+                                    <input type="password" id="pass-baru" required minlength="6" placeholder="Masukkan password baru" class="w-full px-3 py-2 pr-10 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="togglePasswordVisibility('pass-baru', 'icon-eye-baru')" title="Tampilkan / Sembunyikan Password" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-600 hover:text-slate-900 focus:outline-none">
+                                        <span id="icon-eye-baru" class="inline-flex items-center justify-center text-base leading-none">👁️</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="submit" id="btn-simpan-kredensial" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-medium transition">
+                                🔐 Simpan Password Baru ke Sheet UserAdmin
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                        <h3 class="font-bold text-base text-slate-800">Koneksi Backend Google Apps Script</h3>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-medium text-slate-600">URL Web App Endpoint</label>
+                            <input type="text" id="admin-url" readonly class="w-full px-3 py-2 border rounded-lg text-xs bg-slate-100 text-slate-600 outline-none">
+                            <p class="text-[11px] text-emerald-600 font-medium">✓ Terhubung ke pusat database Google Sheets SDN Tambahrejo 02.</p>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-xs text-amber-800 space-y-1">
+                            <p class="font-bold">Catatan Sinkronisasi Dua Arah:</p>
+                            <p>Perubahan password pada formulir ini memerlukan verifikasi password lama yang sesuai dengan data pada sheet <strong>UserAdmin</strong> dan tidak mengubah username. Daftar akun pada halaman login otomatis disinkronkan dari sheet <strong>UserAdmin</strong>.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const PERMANENT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyBfYc-LbzxAhob-CC4LR1QWlJ-vGYA2teQSZIjjW9GnfQKMuNxTzuV5h3oElPuY5gL/exec";
+
+        const EYE_OPEN_ICON = '👁️';
+        const EYE_SLASHED_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+
+        let dbPaket = JSON.parse(localStorage.getItem('cbt_paket_soal')) || [];
+        let pengaturanSesi = JSON.parse(localStorage.getItem('cbt_pengaturan_sesi')) || {};
+        let daftarPesertaTerdaftar = JSON.parse(localStorage.getItem('cbt_daftar_peserta')) || [];
+        let daftarUserAdmin = JSON.parse(localStorage.getItem('cbt_user_admin_list')) || [];
+        let globalRekapCache = [];
+        let daftarPesertaAktif = [];
+        let monitorInterval = null;
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            document.getElementById('admin-url').value = PERMANENT_SCRIPT_URL;
+            renderDropdownUserAdmin();
+            await tarikKredensialAdminDariServer(false);
+
+            const savedUser = sessionStorage.getItem('cbt_active_admin_user') || localStorage.getItem('cbt_admin_user') || 'admin';
+            const userReadonlyEl = document.getElementById('user-aktif-readonly');
+            if (userReadonlyEl) userReadonlyEl.value = savedUser;
+
+            if (sessionStorage.getItem('cbt_proktor_logged_in') === 'true') {
+                tampilkanDashboard(savedUser);
+            }
+        });
+
+        function buildEndpointUrl(paramsObj = {}) {
+            const url = new URL(PERMANENT_SCRIPT_URL);
+            Object.entries(paramsObj).forEach(([k, v]) => {
+                if (v !== undefined && v !== null && String(v) !== "") {
+                    url.searchParams.set(k, String(v));
+                }
+            });
+            url.searchParams.set("t", String(Date.now()));
+            return url.toString();
+        }
+
+        // Fungsi Toggle Show/Hide Password (Ikon Mata Terbuka & Mata Dicoret)
+        function togglePasswordVisibility(inputId, iconId) {
+            const inputEl = document.getElementById(inputId);
+            const iconEl = document.getElementById(iconId);
+            if (!inputEl || !iconEl) return;
+            if (inputEl.type === "password") {
+                inputEl.type = "text";
+                iconEl.innerHTML = EYE_SLASHED_ICON;
+            } else {
+                inputEl.type = "password";
+                iconEl.innerHTML = EYE_OPEN_ICON;
+            }
+        }
+
+        function unescapeMediaAndFormatTags(rawStr) {
+            let s = String(rawStr ?? "");
+            s = s
+                .replace(/&lt;/gi, "<")
+                .replace(/&gt;/gi, ">")
+                .replace(/&quot;/gi, '"')
+                .replace(/&#039;/gi, "'")
+                .replace(/&amp;/gi, "&");
+
+            s = s.replace(
+                /(^|[\s\n\r>])img\s+([^<\n\r]*?src\s*=\s*["'][^"']+["'][^<\n\r]*?)(?=>|\r?\n|$)/gi,
+                (_, prefix, attrsPart) => `${prefix}<img ${attrsPart.trim()}>`
+            );
+
+            s = s.replace(
+                /<img\s+([^>]*?src\s*=\s*["'][^"']+["'][^>]*?)(?=\r?\n|$)/gi,
+                (_, attrsPart) => `<img ${attrsPart.trim()}>`
+            );
+
+            return s;
+        }
+
+        // ================= SINKRONISASI KREDENSIAL USERADMIN (2 ARAH & DINAMIS) =================
+        function parseAdminRow(row) {
+            if (!row) return null;
+            if (Array.isArray(row)) {
+                const u = String(row[0] ?? "").trim();
+                const p = String(row[1] ?? "").trim();
+                const nama = String(row[2] ?? "").trim();
+                if (!u || u.toLowerCase() === "user" || u.toLowerCase() === "username") return null;
+                return { user: u, password: p, nama };
+            }
+            if (typeof row === "object") {
+                const u = String(row.user ?? row.username ?? row.User ?? row.Username ?? "").trim();
+                const p = String(row.password ?? row.pass ?? row.Password ?? row.Pass ?? "").trim();
+                const nama = String(row.nama ?? row.Nama ?? row.role ?? "").trim();
+                if (!u || u.toLowerCase() === "user" || u.toLowerCase() === "username") return null;
+                return { user: u, password: p, nama };
+            }
+            return null;
+        }
+
+        function renderDropdownUserAdmin() {
+            const selectEl = document.getElementById('login-username');
+            if (!selectEl) return;
+            const prevSelected = selectEl.value;
+
+            let list = Array.isArray(daftarUserAdmin) && daftarUserAdmin.length > 0
+                ? daftarUserAdmin
+                : [{
+                    user: localStorage.getItem('cbt_admin_user') || 'admin',
+                    password: localStorage.getItem('cbt_admin_pass') || 'admin123',
+                    nama: ''
+                }];
+
+            selectEl.innerHTML = '';
+            list.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.user;
+                opt.textContent = item.nama ? `${item.user} (${item.nama})` : item.user;
+                selectEl.appendChild(opt);
+            });
+
+            if (prevSelected && list.some(x => x.user === prevSelected)) {
+                selectEl.value = prevSelected;
+            }
+        }
+
+        async function tarikKredensialAdminDariServer(showNotif = false) {
+            const statusEl = document.getElementById('sync-login-status');
+            try {
+                const res = await fetch(buildEndpointUrl({ action: 'get_admin' }), { cache: 'no-store' });
+                const data = await res.json();
+
+                let parsedList = [];
+
+                if (Array.isArray(data) && data.length > 0) {
+                    parsedList = data.map(parseAdminRow).filter(Boolean);
+                } else if (data && typeof data === "object") {
+                    if (Array.isArray(data.admins)) {
+                        parsedList = data.admins.map(parseAdminRow).filter(Boolean);
+                    } else if (Array.isArray(data.users)) {
+                        parsedList = data.users.map(parseAdminRow).filter(Boolean);
+                    } else if (data.user || data.username) {
+                        const single = parseAdminRow(data);
+                        if (single) parsedList.push(single);
+                    }
+
+                    if (Array.isArray(data.peserta)) {
+                        daftarPesertaTerdaftar = data.peserta
+                            .map((row, idx) => normalizePesertaRow(row, idx))
+                            .filter(p => p.userId || p.nama);
+                        localStorage.setItem('cbt_daftar_peserta', JSON.stringify(daftarPesertaTerdaftar));
+                    }
+                    if (Array.isArray(data.paket) && data.paket.length > 0) {
+                        dbPaket = data.paket;
+                        localStorage.setItem('cbt_paket_soal', JSON.stringify(dbPaket));
+                    }
+                    if (data.sesi && typeof data.sesi === "object") {
+                        pengaturanSesi = Object.assign({}, pengaturanSesi, data.sesi);
+                        localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
+                    }
+                }
+
+                if (parsedList.length > 0) {
+                    daftarUserAdmin = parsedList;
+                    localStorage.setItem('cbt_user_admin_list', JSON.stringify(daftarUserAdmin));
+
+                    const activeUser = sessionStorage.getItem('cbt_active_admin_user') || parsedList[0].user;
+                    const matchedActive = parsedList.find(a => a.user === activeUser) || parsedList[0];
+
+                    localStorage.setItem('cbt_admin_user', matchedActive.user);
+                    if (matchedActive.password) {
+                        localStorage.setItem('cbt_admin_pass', matchedActive.password);
+                    }
+
+                    const userReadonlyEl = document.getElementById('user-aktif-readonly');
+                    const lblActiveUser = document.getElementById('lbl-active-user');
+                    if (userReadonlyEl) userReadonlyEl.value = matchedActive.user;
+                    if (lblActiveUser) lblActiveUser.textContent = matchedActive.user;
+
+                    renderDropdownUserAdmin();
+                    if (statusEl) statusEl.textContent = `✓ ${parsedList.length} akun tersinkron dari sheet UserAdmin.`;
+                    if (showNotif) alert(`Berhasil menyinkronkan ${parsedList.length} akun dari sheet UserAdmin.`);
+                } else {
+                    renderDropdownUserAdmin();
+                    if (statusEl) statusEl.textContent = "✓ Siap (menggunakan konfigurasi lokal/default).";
+                    if (showNotif) alert("Sheet UserAdmin masih kosong, menggunakan kredensial saat ini.");
+                }
+            } catch (err) {
+                console.log("Sinkronisasi UserAdmin menggunakan cache lokal:", err);
+                renderDropdownUserAdmin();
+                if (statusEl) statusEl.textContent = "✓ Mode siap masuk.";
+                if (showNotif) alert("Gagal menarik data dari server: " + err.message);
+            }
+        }
+
+        // ================= NORMALISASI DATA REKAP & SESI =================
+        function normalizeRekapRow(item) {
+            if (Array.isArray(item)) {
+                return {
+                    timestamp: item[0] ?? "",
+                    nama: item[1] ?? "",
+                    nisn: item[2] ?? "",
+                    paket: item[3] ?? "",
+                    skor: item[4] ?? 0,
+                    benar: item[5] ?? "",
+                    salah: item[6] ?? "",
+                    total: item[7] ?? ""
+                };
+            }
+            const obj = item || {};
+            return {
+                timestamp: obj.timestamp ?? obj.waktu ?? "",
+                nama: obj.nama ?? obj.namaLengkap ?? "",
+                nisn: obj.nisn ?? obj.noTes ?? "",
+                paket: obj.paket ?? obj.paketTitle ?? obj.paketId ?? "",
+                skor: obj.skor ?? obj.nilai ?? 0,
+                benar: obj.benar ?? "",
+                salah: obj.salah ?? "",
+                total: obj.total ?? ""
+            };
+        }
+
+        function formatWaktuRekap(val) {
+            if (!val) return "-";
+            const str = String(val).trim();
+            const idMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2})[.:](\d{2})(?:[.:](\d{2}))?)?$/);
+            if (idMatch) {
+                const dd = idMatch[1].padStart(2, "0");
+                const mm = idMatch[2].padStart(2, "0");
+                const yyyy = idMatch[3];
+                const hh = idMatch[4] ? idMatch[4].padStart(2, "0") : "";
+                const min = idMatch[5] ? idMatch[5].padStart(2, "0") : "";
+                const ss = idMatch[6] ? idMatch[6].padStart(2, "0") : "";
+                return hh ? `${dd}/${mm}/${yyyy}, ${hh}.${min}${ss ? `.${ss}` : ""}` : `${dd}/${mm}/${yyyy}`;
+            }
+            const dt = new Date(str);
+            if (!isNaN(dt.getTime())) {
+                return dt.toLocaleString("id-ID", {
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit"
+                });
+            }
+            return str;
+        }
+
+        function extractDateKey(val) {
+            if (!val) return "";
+            const str = String(val).trim();
+
+            const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (dmyMatch) {
+                const dd = dmyMatch[1].padStart(2, "0");
+                const mm = dmyMatch[2].padStart(2, "0");
+                const yyyy = dmyMatch[3];
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (ymdMatch) {
+                const yyyy = ymdMatch[1];
+                const mm = ymdMatch[2].padStart(2, "0");
+                const dd = ymdMatch[3].padStart(2, "0");
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            const dt = new Date(str);
+            if (!isNaN(dt.getTime())) {
+                const yyyy = dt.getFullYear();
+                const mm = String(dt.getMonth() + 1).padStart(2, "0");
+                const dd = String(dt.getDate()).padStart(2, "0");
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            return str.toLowerCase();
+        }
+
+        function normalizePaketKey(val) {
+            return String(val || "")
+                .replace(/\s*\(\d+\s*soal\)\s*$/i, "")
+                .replace(/[_\s]+/g, " ")
+                .trim()
+                .toLowerCase();
+        }
+
+        async function sinkronisasiPengaturanSesiServer() {
+            try {
+                const res = await fetch(buildEndpointUrl({ action: 'sesi' }), { cache: 'no-store' });
+                const data = await res.json();
+                if (data && typeof data === "object" && !Array.isArray(data) && !data.status) {
+                    const merged = Object.assign({}, pengaturanSesi);
+                    Object.keys(data).forEach(k => {
+                        const srv = data[k] || {};
+                        const loc = merged[k] || {};
+                        merged[k] = {
+                            token: srv.token || loc.token || "TKA2026",
+                            durasi: srv.durasi || loc.durasi || 60,
+                            waktuMulai: srv.waktuMulai || loc.waktuMulai || "",
+                            waktuSelesai: srv.waktuSelesai || loc.waktuSelesai || "",
+                            aktif: srv.aktif !== undefined ? srv.aktif : (loc.aktif !== false)
+                        };
+                    });
+                    pengaturanSesi = merged;
+                    localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
+                }
+            } catch (err) {
+                console.log("Menggunakan pengaturan sesi lokal:", err);
+            }
+        }
+
+        // ================= AUTENTIKASI ADMIN / PROKTOR =================
+        async function loginAdmin(e) {
+            e.preventDefault();
+            const selectedUserBefore = document.getElementById('login-username').value.trim();
+            const btn = document.getElementById('btn-login-submit');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "⏳ Memverifikasi dengan server...";
+
+            await tarikKredensialAdminDariServer(false);
+            if (selectedUserBefore) {
+                const selectEl = document.getElementById('login-username');
+                if (Array.from(selectEl.options).some(o => o.value === selectedUserBefore)) {
+                    selectEl.value = selectedUserBefore;
+                }
+            }
+
+            btn.disabled = false;
+            btn.textContent = origText;
+
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value.trim();
+
+            if (!u) {
+                alert("Silakan pilih Username Admin terlebih dahulu!");
+                return;
+            }
+
+            let isAuthenticated = false;
+            if (Array.isArray(daftarUserAdmin) && daftarUserAdmin.length > 0) {
+                const foundAccount = daftarUserAdmin.find(acc => acc.user === u);
+                if (foundAccount && foundAccount.password === p) {
+                    isAuthenticated = true;
+                }
+            } else {
+                const validUser = localStorage.getItem('cbt_admin_user') || 'admin';
+                const validPass = localStorage.getItem('cbt_admin_pass') || 'admin123';
+                if (u === validUser && p === validPass) {
+                    isAuthenticated = true;
+                }
+            }
+
+            if (isAuthenticated) {
+                sessionStorage.setItem('cbt_proktor_logged_in', 'true');
+                sessionStorage.setItem('cbt_active_admin_user', u);
+                localStorage.setItem('cbt_admin_user', u);
+                localStorage.setItem('cbt_admin_pass', p);
+                tampilkanDashboard(u);
+            } else {
+                alert("Username atau Password Admin/Proktor salah!");
+                document.getElementById('login-password').value = '';
+            }
+        }
+
+        function logoutAdmin() {
+            sessionStorage.removeItem('cbt_proktor_logged_in');
+            sessionStorage.removeItem('cbt_active_admin_user');
+            clearInterval(monitorInterval);
+            document.getElementById('view-admin-dashboard').classList.add('hidden');
+            document.getElementById('view-admin-login').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+            tarikKredensialAdminDariServer(false);
+        }
+
+        async function ubahKredensialAdmin(e) {
+            e.preventDefault();
+            await tarikKredensialAdminDariServer(false);
+
+            const activeUser = (sessionStorage.getItem('cbt_active_admin_user') || document.getElementById('user-aktif-readonly').value || 'admin').trim();
+            const passLama = document.getElementById('pass-lama').value.trim();
+            const passBaru = document.getElementById('pass-baru').value.trim();
+
+            let currentPass = localStorage.getItem('cbt_admin_pass') || 'admin123';
+            if (Array.isArray(daftarUserAdmin) && daftarUserAdmin.length > 0) {
+                const foundAccount = daftarUserAdmin.find(acc => acc.user === activeUser);
+                if (foundAccount && foundAccount.password) {
+                    currentPass = foundAccount.password;
+                }
+            }
+
+            if (!passLama) {
+                alert("Password lama wajib diisi secara manual sebagai verifikasi hak akses!");
+                return;
+            }
+
+            if (passLama !== currentPass) {
+                alert("Verifikasi gagal: Password lama tidak sesuai dengan data di sheet UserAdmin!");
+                return;
+            }
+            if (passBaru.length < 6) {
+                alert("Password baru minimal 6 karakter.");
+                return;
+            }
+            if (passBaru === passLama) {
+                alert("Password baru tidak boleh sama dengan password lama.");
+                return;
+            }
+
+            const btn = document.getElementById('btn-simpan-kredensial');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "⏳ Menyimpan ke Spreadsheet...";
+
+            localStorage.setItem('cbt_admin_user', activeUser);
+            localStorage.setItem('cbt_admin_pass', passBaru);
+
+            if (Array.isArray(daftarUserAdmin) && daftarUserAdmin.length > 0) {
+                const idx = daftarUserAdmin.findIndex(acc => acc.user === activeUser);
+                if (idx !== -1) {
+                    daftarUserAdmin[idx].password = passBaru;
+                    localStorage.setItem('cbt_user_admin_list', JSON.stringify(daftarUserAdmin));
+                }
+            }
+
+            await kirimAksiServer({
+                action: 'save_admin',
+                user: activeUser,
+                password: passBaru
+            });
+
+            btn.disabled = false;
+            btn.textContent = origText;
+            document.getElementById('pass-lama').value = '';
+            document.getElementById('pass-baru').value = '';
+            alert(`Password untuk user "${activeUser}" berhasil diperbarui dan disinkronkan ke sheet UserAdmin!`);
+        }
+
+        async function tampilkanDashboard(username) {
+            document.getElementById('lbl-active-user').textContent = username;
+            const userReadonlyEl = document.getElementById('user-aktif-readonly');
+            if (userReadonlyEl) userReadonlyEl.value = username;
+            document.getElementById('view-admin-login').classList.add('hidden');
+            document.getElementById('view-admin-dashboard').classList.remove('hidden');
+
+            await Promise.all([
+                otomatisSinkronisasiSoal(),
+                sinkronisasiPengaturanSesiServer(),
+                muatDaftarPeserta(false)
+            ]);
+            renderSemuaKomponenAdmin();
+            muatPesertaAktif();
+            aturAutoRefreshMonitoring();
+        }
+
+        // ================= NAVIGASI TAB =================
+        function gantiTab(tabName) {
+            const tabs = ['monitoring', 'peserta', 'paket', 'jadwal', 'rekap', 'akun'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`nav-${t}`).className = "px-4 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-xl transition";
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabName}`).className = "px-4 py-2 text-sm font-bold bg-indigo-600 text-white rounded-xl transition";
+
+            if (tabName === 'monitoring') muatPesertaAktif();
+            if (tabName === 'peserta') muatDaftarPeserta(false);
+            if (tabName === 'rekap') muatRekapNilaiAdmin();
+            if (tabName === 'jadwal') {
+                sinkronisasiPengaturanSesiServer().then(() => renderPengaturanJadwalToken());
+            }
+            if (tabName === 'akun') {
+                const activeUser = sessionStorage.getItem('cbt_active_admin_user') || localStorage.getItem('cbt_admin_user') || 'admin';
+                const userReadonlyEl = document.getElementById('user-aktif-readonly');
+                if (userReadonlyEl) userReadonlyEl.value = activeUser;
+                document.getElementById('pass-lama').value = '';
+                document.getElementById('pass-baru').value = '';
+                tarikKredensialAdminDariServer(false);
+            }
+        }
+
+        // ================= DAFTAR PESERTA TES & CETAK KARTU TES =================
+        function formatTanggalLahirPeserta(val) {
+            if (!val) return "-";
+            const str = String(val).trim();
+
+            // Handle format tanggal JS Date string (misal: Thu Dec 31 1998 00:00:00 GMT+0700 ...)
+            const parsedDate = new Date(str);
+            if (!isNaN(parsedDate.getTime())) {
+                const dd = String(parsedDate.getDate()).padStart(2, '0');
+                const mm = String(parsedDate.getMonth() + 1).padStart(2, '0');
+                const yyyy = String(parsedDate.getFullYear());
+                return `${dd}-${mm}-${yyyy}`;
+            }
+
+            // Handle format yyyy-mm-dd atau yyyy-mm-ddThh:mm...
+            const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (isoMatch) {
+                return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+            }
+
+            // Handle format dd/mm/yyyy atau dd-mm-yyyy
+            const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (dmyMatch) {
+                const dd = dmyMatch[1].padStart(2, '0');
+                const mm = dmyMatch[2].padStart(2, '0');
+                let yyyy = dmyMatch[3];
+                if (yyyy.length === 2) {
+                    yyyy = (parseInt(yyyy, 10) > 50 ? '19' : '20') + yyyy;
+                }
+                return `${dd}-${mm}-${yyyy}`;
+            }
+
+            return str;
+        }
+
+        function generateDefaultPasswordPeserta(tglLahirRaw, userId) {
+            const str = String(tglLahirRaw || "").trim();
+            const parsedDate = new Date(str);
+            if (!isNaN(parsedDate.getTime())) {
+                const dd = String(parsedDate.getDate()).padStart(2, '0');
+                const mm = String(parsedDate.getMonth() + 1).padStart(2, '0');
+                const yyyy = String(parsedDate.getFullYear());
+                return `${dd}${mm}${yyyy}`;
+            }
+            const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (isoMatch) {
+                return `${isoMatch[3]}${isoMatch[2]}${isoMatch[1]}`;
+            }
+            const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (dmyMatch) {
+                return `${dmyMatch[1].padStart(2, '0')}${dmyMatch[2].padStart(2, '0')}${dmyMatch[3]}`;
+            }
+            return userId || "123456";
+        }
+
+        function normalizePesertaRow(item, idx) {
+            if (Array.isArray(item)) {
+                const userId = String(item[0] ?? "").trim();
+                const tglRaw = item[3] ?? "";
+                const pass = String(item[1] ?? "").trim() || generateDefaultPasswordPeserta(tglRaw, userId);
+                const nama = String(item[2] ?? "").trim();
+                const sekolah = String(item[4] ?? "SD NEGERI TAMBAHREJO 02").trim();
+                return {
+                    index: idx,
+                    userId,
+                    password: pass,
+                    nama,
+                    tanggalLahirRaw: tglRaw,
+                    tanggalLahir: formatTanggalLahirPeserta(tglRaw),
+                    asalSekolah: sekolah || "SD NEGERI TAMBAHREJO 02"
+                };
+            }
+            const obj = item || {};
+            const userId = String(
+                obj["nisn / userID"] ??
+                obj.userID ??
+                obj.userId ??
+                obj.nisn ??
+                obj.username ??
+                ""
+            ).trim();
+            const tglRaw = obj["tanggal lahir"] ?? obj.tanggalLahir ?? obj.tglLahir ?? "";
+            const pass = String(obj.password ?? obj.pass ?? "").trim() || generateDefaultPasswordPeserta(tglRaw, userId);
+            const nama = String(
+                obj["nama peserta"] ??
+                obj.namaPeserta ??
+                obj.nama ??
+                ""
+            ).trim();
+            const sekolah = String(
+                obj["asal sekolah"] ??
+                obj.asalSekolah ??
+                obj.sekolah ??
+                "SD NEGERI TAMBAHREJO 02"
+            ).trim();
+
+            return {
+                index: idx,
+                userId,
+                password: pass,
+                nama,
+                tanggalLahirRaw: tglRaw,
+                tanggalLahir: formatTanggalLahirPeserta(tglRaw),
+                asalSekolah: sekolah || "SD NEGERI TAMBAHREJO 02"
+            };
+        }
+
+        function extractArrayPeserta(rawData) {
+            if (Array.isArray(rawData)) return rawData;
+            if (rawData && typeof rawData === "object") {
+                if (Array.isArray(rawData.peserta)) return rawData.peserta;
+                if (Array.isArray(rawData.data)) return rawData.data;
+                if (Array.isArray(rawData.rows)) return rawData.rows;
+            }
+            return null;
+        }
+
+        async function muatDaftarPeserta(showAlert = false) {
+            const tbody = document.getElementById('tbody-daftar-peserta');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-500">Memuat data peserta dari sheet Peserta...</td></tr>';
+            }
+
+            try {
+                const res = await fetch(buildEndpointUrl({ action: 'peserta' }), { cache: 'no-store' });
+                const data = await res.json();
+
+                if (data && data.status === "error") {
+                    throw new Error(data.message || "Endpoint mengembalikan status error");
+                }
+
+                const rowsArray = extractArrayPeserta(data);
+                if (!Array.isArray(rowsArray)) {
+                    throw new Error("Format respons action=peserta tidak sesuai.");
+                }
+
+                daftarPesertaTerdaftar = rowsArray
+                    .map((row, idx) => normalizePesertaRow(row, idx))
+                    .filter(p => p.userId || p.nama);
+
+                localStorage.setItem('cbt_daftar_peserta', JSON.stringify(daftarPesertaTerdaftar));
+                renderTabelDaftarPeserta();
+
+                if (showAlert) {
+                    alert(`Berhasil memuat ${daftarPesertaTerdaftar.length} data peserta dari sheet Peserta.`);
+                }
+            } catch (err) {
+                console.error("Gagal memuat daftar peserta:", err);
+                renderTabelDaftarPeserta();
+                if (tbody && daftarPesertaTerdaftar.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-rose-600 font-medium">Gagal memuat data peserta: ${escapeHtml(err.message)}</td></tr>`;
+                }
+                if (showAlert) {
+                    alert("Gagal memuat data peserta terbaru dari server: " + err.message);
+                }
+            }
+        }
+
+        function getFilteredDaftarPeserta() {
+            const keyword = (document.getElementById('cari-peserta-input')?.value || "").trim().toLowerCase();
+            if (!keyword) return daftarPesertaTerdaftar;
+            return daftarPesertaTerdaftar.filter(p =>
+                p.userId.toLowerCase().includes(keyword) ||
+                p.nama.toLowerCase().includes(keyword) ||
+                p.asalSekolah.toLowerCase().includes(keyword)
+            );
+        }
+
+        function renderTabelDaftarPeserta() {
+            const tbody = document.getElementById('tbody-daftar-peserta');
+            const totalEl = document.getElementById('total-peserta-terdaftar');
+            if (!tbody) return;
+
+            const filtered = getFilteredDaftarPeserta();
+            if (totalEl) totalEl.textContent = daftarPesertaTerdaftar.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada data peserta di sheet "Peserta" atau tidak sesuai pencarian.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            filtered.forEach((p, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="p-3 border text-center">
+                        <input type="checkbox" class="chk-peserta-item rounded text-indigo-600" data-userid="${escapeHtml(p.userId)}">
+                    </td>
+                    <td class="p-3 border text-center">${idx + 1}</td>
+                    <td class="p-3 border font-mono font-bold text-indigo-700">${escapeHtml(p.userId || '-')}</td>
+                    <td class="p-3 border font-mono text-slate-700">${escapeHtml(p.password || '-')}</td>
+                    <td class="p-3 border font-bold text-slate-800">${escapeHtml(p.nama || '-')}</td>
+                    <td class="p-3 border">${escapeHtml(p.tanggalLahir || '-')}</td>
+                    <td class="p-3 border">${escapeHtml(p.asalSekolah || 'SD NEGERI TAMBAHREJO 02')}</td>
+                    <td class="p-3 border text-center">
+                        <button type="button" onclick="cetakSatuKartuPeserta('${escapeHtml(p.userId)}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded text-[11px] font-medium transition">
+                            🪪 Cetak Kartu
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function togglePilihSemuaPeserta(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.chk-peserta-item');
+            checkboxes.forEach(chk => {
+                chk.checked = masterCheckbox.checked;
+            });
+        }
+
+        function cetakSatuKartuPeserta(userId) {
+            const target = daftarPesertaTerdaftar.find(p => p.userId === userId);
+            if (!target) return;
+            bukaHalamanCetakKartuTes([target]);
+        }
+
+        function cetakKartuPesertaTerpilih() {
+            const selectedIds = Array.from(document.querySelectorAll('.chk-peserta-item:checked'))
+                .map(chk => chk.getAttribute('data-userid'));
+            if (selectedIds.length === 0) {
+                alert("Centang minimal satu peserta yang ingin dicetak kartunya.");
+                return;
+            }
+            const list = daftarPesertaTerdaftar.filter(p => selectedIds.includes(p.userId));
+            bukaHalamanCetakKartuTes(list);
+        }
+
+        function cetakSemuaKartuPeserta() {
+            const list = getFilteredDaftarPeserta();
+            if (list.length === 0) {
+                alert("Tidak ada data peserta untuk dicetak kartunya.");
+                return;
+            }
+            bukaHalamanCetakKartuTes(list);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function bukaHalamanCetakKartuTes(pesertaList) {
+            const perHalaman = 8;
+            const halamanList = [];
+            for (let i = 0; i < pesertaList.length; i += perHalaman) {
+                halamanList.push(pesertaList.slice(i, i + perHalaman));
+            }
+
+            let pagesHtml = '';
+            halamanList.forEach((grup, pageIdx) => {
+                let cardsHtml = '';
+                grup.forEach(p => {
+                    cardsHtml += `
+                        <div class="kartu-tes">
+                            <div class="kartu-watermark"></div>
+                            <div class="kartu-kop">
+                                <img src="https://lh3.googleusercontent.com/d/1MdFkqvAdllgeAjiCdkeD8g2z6nX710zu" alt="Logo" class="kartu-logo-kiri">
+                                <div class="kartu-kop-teks">
+                                    <div class="kop-baris-1">KARTU TES TRY OUT TKA 2026</div>
+                                    <div class="kop-baris-2">SD NEGERI TAMBAHREJO 02</div>
+                                </div>
+                            </div>
+                            <div class="kartu-body">
+                                <table class="tabel-identitas">
+                                    <tr>
+                                        <td class="lbl">Nama Peserta</td>
+                                        <td class="sep">:</td>
+                                        <td class="val nama-val">${escapeHtml(p.nama || '-')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="lbl">Tanggal Lahir</td>
+                                        <td class="sep">:</td>
+                                        <td class="val">${escapeHtml(p.tanggalLahir || '-')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="lbl">User ID</td>
+                                        <td class="sep">:</td>
+                                        <td class="val mono-val">${escapeHtml(p.userId || '-')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="lbl">Password</td>
+                                        <td class="sep">:</td>
+                                        <td class="val mono-val">${escapeHtml(p.password || '-')}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="kartu-footer">
+                                <span>Harap dibawa saat pelaksanaan tes</span>
+                                <span>Panitia TKA 2026</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                pagesHtml += `
+                    <div class="halaman-a4 ${pageIdx < halamanList.length - 1 ? 'page-break' : ''}">
+                        <div class="grid-kartu">
+                            ${cardsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Cetak Kartu Tes Try Out TKA 2026 - SD Negeri Tambahrejo 02</title>
+                    <style>
+                        @page {
+                            size: A4 portrait;
+                            margin: 10mm;
+                        }
+                        * {
+                            box-sizing: border-box;
+                            margin: 0;
+                            padding: 0;
+                        }
+                        body {
+                            font-family: Arial, Helvetica, sans-serif;
+                            background: #e2e8f0;
+                            color: #0f172a;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
+                        }
+                        .toolbar-no-print {
+                            background: #1e293b;
+                            color: white;
+                            padding: 12px 20px;
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            font-size: 13px;
+                            position: sticky;
+                            top: 0;
+                            z-index: 50;
+                        }
+                        .toolbar-no-print button {
+                            background: #4f46e5;
+                            color: white;
+                            border: none;
+                            padding: 8px 16px;
+                            border-radius: 8px;
+                            font-weight: bold;
+                            cursor: pointer;
+                        }
+                        .halaman-a4 {
+                            width: 210mm;
+                            min-height: 297mm;
+                            padding: 10mm;
+                            margin: 12px auto;
+                            background: #ffffff;
+                            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+                        }
+                        .grid-kartu {
+                            display: grid;
+                            grid-template-columns: repeat(2, 85.6mm);
+                            justify-content: center;
+                            gap: 8mm 10mm;
+                            padding-top: 6mm;
+                        }
+                        .kartu-tes {
+                            width: 85.6mm;
+                            height: 53.98mm;
+                            border: 1.5px solid #1e293b;
+                            border-radius: 3.18mm;
+                            background: #ffffff;
+                            position: relative;
+                            overflow: hidden;
+                            display: flex;
+                            flex-direction: column;
+                            justify-content: space-between;
+                            page-break-inside: avoid;
+                            break-inside: avoid;
+                        }
+                        .kartu-watermark {
+                            position: absolute;
+                            inset: 0;
+                            background-image: url('https://lh3.googleusercontent.com/d/1MdFkqvAdllgeAjiCdkeD8g2z6nX710zu');
+                            background-repeat: no-repeat;
+                            background-position: center 62%;
+                            background-size: 26mm auto;
+                            opacity: 0.07;
+                            pointer-events: none;
+                            z-index: 0;
+                        }
+                        .kartu-kop {
+                            position: relative;
+                            z-index: 1;
+                            display: flex;
+                            align-items: center;
+                            border-bottom: 1.5px solid #1e293b;
+                            background: #f1f5f9;
+                            padding: 2mm 3mm;
+                        }
+                        .kartu-logo-kiri {
+                            width: 8mm;
+                            height: 8mm;
+                            object-fit: contain;
+                            margin-right: 2.5mm;
+                            flex-shrink: 0;
+                        }
+                        .kartu-kop-teks {
+                            flex: 1;
+                            text-align: center;
+                            padding-right: 8mm; /* menyeimbangkan posisi teks agar tetap di tengah secara visual */
+                        }
+                        .kop-baris-1 {
+                            font-size: 8.8pt;
+                            font-weight: 800;
+                            letter-spacing: 0.25px;
+                            color: #0f172a;
+                            line-height: 1.2;
+                        }
+                        .kop-baris-2 {
+                            font-size: 8pt;
+                            font-weight: 700;
+                            color: #1e3a8a;
+                            line-height: 1.2;
+                            margin-top: 0.3mm;
+                        }
+                        .kartu-body {
+                            position: relative;
+                            z-index: 1;
+                            padding: 2mm 3.5mm;
+                            flex: 1;
+                            display: flex;
+                            align-items: center;
+                        }
+                        .tabel-identitas {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 8pt;
+                        }
+                        .tabel-identitas td {
+                            padding: 0.8mm 0;
+                            vertical-align: top;
+                            line-height: 1.2;
+                        }
+                        .tabel-identitas .lbl {
+                            width: 24mm;
+                            font-weight: 600;
+                            color: #334155;
+                            white-space: nowrap;
+                        }
+                        .tabel-identitas .sep {
+                            width: 3mm;
+                            text-align: center;
+                            font-weight: 600;
+                        }
+                        .tabel-identitas .val {
+                            font-weight: 600;
+                            color: #0f172a;
+                            word-break: break-word;
+                        }
+                        .tabel-identitas .nama-val {
+                            font-weight: 800;
+                            text-transform: uppercase;
+                        }
+                        .tabel-identitas .mono-val {
+                            font-family: "Courier New", Courier, monospace;
+                            font-weight: 800;
+                            font-size: 8.5pt;
+                            letter-spacing: 0.4px;
+                        }
+                        .kartu-footer {
+                            position: relative;
+                            z-index: 1;
+                            border-top: 0.8px dashed #94a3b8;
+                            padding: 1mm 3.5mm;
+                            font-size: 6.2pt;
+                            color: #475569;
+                            display: flex;
+                            justify-content: space-between;
+                        }
+                        @media print {
+                            body {
+                                background: #ffffff;
+                            }
+                            .toolbar-no-print {
+                                display: none !important;
+                            }
+                            .halaman-a4 {
+                                width: auto;
+                                min-height: auto;
+                                margin: 0;
+                                padding: 0;
+                                box-shadow: none;
+                            }
+                            .page-break {
+                                page-break-after: always;
+                                break-after: page;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="toolbar-no-print">
+                        <div>
+                            <strong>Pratinjau Cetak Kartu Tes Try Out TKA 2026</strong> • Total: ${pesertaList.length} Kartu (${halamanList.length} Halaman A4)
+                        </div>
+                        <button type="button" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+                    </div>
+                    ${pagesHtml}
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() { window.print(); }, 400);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.focus();
+        }
+
+        // ================= SINKRONISASI & MANAJEMEN PAKET SOAL =================
+        async function otomatisSinkronisasiSoal() {
+            try {
+                const res = await fetch(buildEndpointUrl(), { cache: 'no-store' });
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    dbPaket = data;
+                    localStorage.setItem('cbt_paket_soal', JSON.stringify(dbPaket));
+                }
+            } catch (err) {
+                console.log("Menggunakan cache paket lokal:", err);
+            }
+        }
+
+        async function sinkronisasiSoalManual() {
+            alert("Menarik paket soal terbaru dari Spreadsheet...");
+            await Promise.all([
+                otomatisSinkronisasiSoal(),
+                sinkronisasiPengaturanSesiServer()
+            ]);
+            renderSemuaKomponenAdmin();
+            alert("Sinkronisasi paket soal selesai!");
+        }
+
+        function renderSemuaKomponenAdmin() {
+            renderDaftarPaketAdmin();
+            renderPengaturanJadwalToken();
+            isiDropdownPaket();
+            renderTabelDaftarPeserta();
+        }
+
+        function isiDropdownPaket() {
+            const ids = ['input-soal-paket', 'filter-rekap-paket', 'filter-monitor-paket'];
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const previousValue = el.value;
+                const isFilter = id.startsWith('filter-');
+                el.innerHTML = isFilter ? '<option value="">-- Semua Paket Soal --</option>' : '<option value="">-- Pilih Paket Soal --</option>';
+
+                const addedKeys = new Set();
+                dbPaket.forEach(p => {
+                    const optValue = id === 'filter-rekap-paket' ? p.title : p.id;
+                    const dedupKey = `${id}:${normalizePaketKey(optValue)}`;
+                    if (addedKeys.has(dedupKey)) return;
+                    addedKeys.add(dedupKey);
+
+                    const opt = document.createElement('option');
+                    opt.value = optValue;
+                    opt.textContent = `${p.title} (${p.questions ? p.questions.length : 0} Soal)`;
+                    el.appendChild(opt);
+                });
+
+                if (id === 'filter-rekap-paket') {
+                    (globalRekapCache || []).forEach(row => {
+                        const norm = normalizeRekapRow(row);
+                        const candidate = norm.paket || norm.nisn;
+                        const key = normalizePaketKey(candidate);
+                        if (candidate && !/^\d+$/.test(candidate.trim()) && !addedKeys.has(`filter-rekap-paket:${key}`)) {
+                            addedKeys.add(`filter-rekap-paket:${key}`);
+                            const opt = document.createElement('option');
+                            opt.value = candidate;
+                            opt.textContent = candidate;
+                            el.appendChild(opt);
+                        }
+                    });
+                }
+
+                if (previousValue && Array.from(el.options).some(o => o.value === previousValue)) {
+                    el.value = previousValue;
+                }
+            });
+        }
+
+        function tambahPaketBaru(e) {
+            e.preventDefault();
+            const id = document.getElementById('new-paket-id').value.trim().toUpperCase().replace(/\s+/g, '_');
+            const title = document.getElementById('new-paket-title').value.trim();
+
+            if (dbPaket.some(p => p.id === id)) {
+                alert("ID Paket sudah digunakan! Gunakan ID lain.");
+                return;
+            }
+
+            const paketBaru = { id: id, title: title, questions: [] };
+            dbPaket.push(paketBaru);
+            localStorage.setItem('cbt_paket_soal', JSON.stringify(dbPaket));
+
+            pengaturanSesi[id] = {
+                token: generateRandomToken(),
+                durasi: 60,
+                waktuMulai: "",
+                waktuSelesai: "",
+                aktif: true
+            };
+            localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
+
+            kirimAksiServer({ action: 'save_paket', paket: paketBaru });
+            kirimAksiServer({ action: 'save_sesi', pengaturan: pengaturanSesi });
+
+            document.getElementById('new-paket-id').value = '';
+            document.getElementById('new-paket-title').value = '';
+            renderSemuaKomponenAdmin();
+            alert(`Paket "${title}" berhasil ditambahkan!`);
+        }
+
+        function ubahFormTipeSoal() {
+            const tipe = document.getElementById('input-soal-type').value;
+            if (tipe === 'grid') {
+                document.getElementById('box-opsi-mc-cb').classList.add('hidden');
+                document.getElementById('box-opsi-grid').classList.remove('hidden');
+            } else {
+                document.getElementById('box-opsi-mc-cb').classList.remove('hidden');
+                document.getElementById('box-opsi-grid').classList.add('hidden');
+            }
+        }
+
+        function tambahButirSoal(e) {
+            e.preventDefault();
+            const paketId = document.getElementById('input-soal-paket').value;
+            const tipe = document.getElementById('input-soal-type').value;
+            const judul = document.getElementById('input-soal-judul').value.trim();
+            const teks = document.getElementById('input-soal-teks').value.trim();
+
+            const paket = dbPaket.find(p => p.id === paketId);
+            if (!paket) {
+                alert("Pilih paket tujuan yang valid!");
+                return;
+            }
+
+            let fullQuestion = judul ? `<b>${judul}</b>\n${teks}` : teks;
+            let options = [];
+            let answer = "";
+
+            if (tipe === 'mc' || tipe === 'checkbox') {
+                options = [
+                    document.getElementById('opt-a').value.trim(),
+                    document.getElementById('opt-b').value.trim(),
+                    document.getElementById('opt-c').value.trim(),
+                    document.getElementById('opt-d').value.trim(),
+                    document.getElementById('opt-e').value.trim()
+                ].filter(x => x !== "");
+                answer = document.getElementById('kunci-mc-cb').value.trim().toUpperCase();
+
+                if (options.length < 2 || !answer) {
+                    alert("Isi minimal 2 opsi jawaban dan kunci jawabannya!");
+                    return;
+                }
+            } else if (tipe === 'grid') {
+                const cols = document.getElementById('grid-cols').value.split(',').map(x => x.trim()).filter(Boolean);
+                const rowsText = document.getElementById('grid-rows').value.trim();
+                answer = document.getElementById('kunci-grid').value.trim();
+
+                if (!rowsText || !answer) {
+                    alert("Isi daftar pernyataan dan kunci indeks kolomnya!");
+                    return;
+                }
+                fullQuestion = `${fullQuestion} | ${rowsText}`;
+                options = cols.length > 0 ? cols : ["Sesuai", "Tidak Sesuai"];
+            }
+
+            const soalBaru = {
+                type: tipe,
+                question: fullQuestion,
+                options: options,
+                answer: answer
+            };
+
+            paket.questions.push(soalBaru);
+            localStorage.setItem('cbt_paket_soal', JSON.stringify(dbPaket));
+            kirimAksiServer({ action: 'save_paket', paket: paket });
+
+            document.getElementById('input-soal-judul').value = '';
+            document.getElementById('input-soal-teks').value = '';
+            ['opt-a', 'opt-b', 'opt-c', 'opt-d', 'opt-e', 'kunci-mc-cb', 'grid-rows', 'kunci-grid'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+
+            renderSemuaKomponenAdmin();
+            alert(`Butir soal berhasil ditambahkan ke paket "${paket.title}"!`);
+        }
+
+        function renderDaftarPaketAdmin() {
+            const container = document.getElementById('admin-daftar-paket');
+            if (!container) return;
+            if (dbPaket.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center py-4 text-xs">Belum ada paket soal tersimpan.</p>';
+                return;
+            }
+            container.innerHTML = '';
+            dbPaket.forEach((p, idx) => {
+                const sesi = pengaturanSesi[p.id] || { token: 'TKA2026', durasi: 60, aktif: true };
+                const div = document.createElement('div');
+                div.className = "flex flex-wrap justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 gap-3";
+                div.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">${p.id}</span>
+                            <p class="font-bold text-slate-800 text-sm">${p.title}</p>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Jumlah: <strong>${p.questions ? p.questions.length : 0} Soal</strong> • 
+                            Durasi: <strong>${sesi.durasi || 60} Menit</strong> • 
+                            Token: <strong class="text-amber-700">${sesi.token || '-'}</strong>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="downloadPdfPaketAdmin('${p.id}', true)" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                            📥 Soal + Kunci (PDF)
+                        </button>
+                        <button type="button" onclick="downloadPdfPaketAdmin('${p.id}', false)" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                            📄 Soal Tanpa Kunci (PDF)
+                        </button>
+                        <button type="button" onclick="hapusPaket(${idx})" class="bg-rose-100 hover:bg-rose-200 text-rose-700 px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                            🗑️ Hapus
+                        </button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function hapusPaket(index) {
+            const target = dbPaket[index];
+            if (!target) return;
+            if (confirm(`Apakah Anda yakin ingin menghapus paket soal "${target.title}"?`)) {
+                dbPaket.splice(index, 1);
+                localStorage.setItem('cbt_paket_soal', JSON.stringify(dbPaket));
+                kirimAksiServer({ action: 'delete_paket', paketId: target.id });
+                renderSemuaKomponenAdmin();
+            }
+        }
+
+        // ================= PENGATURAN JADWAL, DURASI & TOKEN PER PAKET =================
+        function generateRandomToken() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let res = '';
+            for (let i = 0; i < 6; i++) {
+                res += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return res;
+        }
+
+        function acakTokenPaket(paketId) {
+            const input = document.getElementById(`token-${paketId}`);
+            if (input) input.value = generateRandomToken();
+        }
+
+        function renderPengaturanJadwalToken() {
+            const container = document.getElementById('container-jadwal-token');
+            if (!container) return;
+            if (dbPaket.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center py-4 text-xs">Belum ada paket soal untuk diatur.</p>';
+                return;
+            }
+            container.innerHTML = '';
+            dbPaket.forEach(p => {
+                const cfg = pengaturanSesi[p.id] || {
+                    token: localStorage.getItem('cbt_token') || 'TKA2026',
+                    durasi: 60,
+                    waktuMulai: '',
+                    waktuSelesai: '',
+                    aktif: true
+                };
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3";
+                card.innerHTML = `
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+                        <div>
+                            <span class="text-xs font-bold text-indigo-700">${p.title}</span>
+                            <span class="text-[11px] text-slate-500 ml-2">(${p.id} • ${p.questions ? p.questions.length : 0} Soal)</span>
+                        </div>
+                        <label class="flex items-center space-x-2 text-xs font-bold cursor-pointer">
+                            <input type="checkbox" id="aktif-${p.id}" ${cfg.aktif !== false ? 'checked' : ''} class="rounded text-emerald-600">
+                            <span class="${cfg.aktif !== false ? 'text-emerald-700' : 'text-rose-600'}">Sesi Paket Dibuka / Aktif</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Token Akses Paket</label>
+                            <div class="flex gap-1">
+                                <input type="text" id="token-${p.id}" value="${cfg.token}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs uppercase font-bold tracking-wider bg-white">
+                                <button type="button" onclick="acakTokenPaket('${p.id}')" title="Generate Token Baru" class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1.5 rounded-lg text-xs font-bold">🎲</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Durasi Tes (Menit)</label>
+                            <input type="number" id="durasi-${p.id}" value="${cfg.durasi || 60}" min="5" max="300" class="w-full px-2.5 py-1.5 border rounded-lg text-xs font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Waktu Tes Dimulai</label>
+                            <input type="datetime-local" id="mulai-${p.id}" value="${cfg.waktuMulai || ''}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 mb-1">Waktu Tes Berakhir</label>
+                            <input type="datetime-local" id="selesai-${p.id}" value="${cfg.waktuSelesai || ''}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function simpanSemuaPengaturanSesi() {
+            const durasiMap = {};
+            dbPaket.forEach(p => {
+                const token = (document.getElementById(`token-${p.id}`).value || 'TKA2026').trim().toUpperCase();
+                const durasi = parseInt(document.getElementById(`durasi-${p.id}`).value) || 60;
+                const waktuMulai = document.getElementById(`mulai-${p.id}`).value || '';
+                const waktuSelesai = document.getElementById(`selesai-${p.id}`).value || '';
+                const aktif = document.getElementById(`aktif-${p.id}`).checked;
+
+                pengaturanSesi[p.id] = { token, durasi, waktuMulai, waktuSelesai, aktif };
+                durasiMap[p.id] = durasi;
+            });
+
+            localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
+            localStorage.setItem('cbt_paket_durasi', JSON.stringify(durasiMap));
+
+            kirimAksiServer({
+                action: 'save_sesi',
+                pengaturan: pengaturanSesi
+            });
+
+            renderDaftarPaketAdmin();
+            alert("Pengaturan jadwal, durasi, dan token semua paket berhasil disimpan & dikirim ke server!");
+        }
+
+        // ================= PEMANTAUAN PESERTA & KONTROL KECURANGAN =================
+        function aturAutoRefreshMonitoring() {
+            clearInterval(monitorInterval);
+            const isAuto = document.getElementById('toggle-auto-refresh').checked;
+            if (isAuto) {
+                monitorInterval = setInterval(() => {
+                    if (!document.getElementById('tab-monitoring').classList.contains('hidden')) {
+                        muatPesertaAktif();
+                    }
+                }, 15000);
+            }
+        }
+
+        async function muatPesertaAktif() {
+            try {
+                const res = await fetch(buildEndpointUrl({ action: 'monitoring' }), { cache: 'no-store' });
+                const data = await res.json();
+                if (Array.isArray(data)) {
+                    daftarPesertaAktif = data;
+                    renderTabelMonitoring();
+                }
+            } catch (err) {
+                console.log("Menunggu endpoint monitoring Apps Script:", err);
+                renderTabelMonitoring();
+            }
+        }
+
+        function renderTabelMonitoring() {
+            const tbody = document.getElementById('tbody-monitoring');
+            const filterPaket = document.getElementById('filter-monitor-paket').value;
+
+            let filtered = daftarPesertaAktif;
+            if (filterPaket) {
+                filtered = filtered.filter(p => p.paketId === filterPaket || p.paketTitle === filterPaket);
+            }
+
+            document.getElementById('stat-total').textContent = filtered.length;
+            document.getElementById('stat-aktif').textContent = filtered.filter(p => p.status === 'Mengerjakan').length;
+            document.getElementById('stat-selesai').textContent = filtered.filter(p => p.status === 'Selesai').length;
+            document.getElementById('stat-blokir').textContent = filtered.filter(p => p.status === 'Dihentikan').length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada peserta yang sedang aktif mengikuti tes pada sesi ini.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            filtered.forEach((p, idx) => {
+                let badgeClass = "bg-blue-100 text-blue-700";
+                if (p.status === 'Selesai') badgeClass = "bg-emerald-100 text-emerald-700";
+                if (p.status === 'Dihentikan') badgeClass = "bg-rose-100 text-rose-700";
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="p-3 border text-center">${idx + 1}</td>
+                    <td class="p-3 border font-bold text-slate-800">${escapeHtml(p.nama || '-')}</td>
+                    <td class="p-3 border">${escapeHtml(p.nisn || '-')}</td>
+                    <td class="p-3 border">${escapeHtml(p.paketTitle || p.paketId || '-')}</td>
+                    <td class="p-3 border text-center font-mono font-bold text-slate-700">${escapeHtml(p.sisaWaktu || '-')}</td>
+                    <td class="p-3 border text-center">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}">${escapeHtml(p.status || 'Mengerjakan')}</span>
+                    </td>
+                    <td class="p-3 border text-center text-slate-500">${escapeHtml(p.lastSync || '-')}</td>
+                    <td class="p-3 border text-center space-x-1">
+                        ${p.status === 'Mengerjakan' ? `
+                            <button type="button" onclick="hentikanTesPeserta('${escapeHtml(p.sessionId || p.nisn)}', '${escapeHtml(p.nama)}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-medium transition">
+                                ⛔ Hentikan Tes
+                            </button>
+                        ` : `
+                            <button type="button" onclick="aktifkanKembaliPeserta('${escapeHtml(p.sessionId || p.nisn)}', '${escapeHtml(p.nama)}')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded text-[11px] font-medium transition">
+                                🔓 Izinkan Lanjut
+                            </button>
+                        `}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function hentikanTesPeserta(sessionId, nama) {
+            if (confirm(`PERINGATAN PROKTOR:\nApakah Anda yakin ingin MENGHENTIKAN tes peserta "${nama}"?\n\nSesi peserta akan otomatis terkunci pada sinkronisasi berikutnya.`)) {
+                const target = daftarPesertaAktif.find(p => (p.sessionId || p.nisn) === sessionId);
+                if (target) target.status = 'Dihentikan';
+                renderTabelMonitoring();
+
+                kirimAksiServer({
+                    action: 'update_status_peserta',
+                    sessionId: sessionId,
+                    status: 'Dihentikan'
+                });
+            }
+        }
+
+        function aktifkanKembaliPeserta(sessionId, nama) {
+            if (confirm(`Izinkan peserta "${nama}" melanjutkan kembali sesi ujian?`)) {
+                const target = daftarPesertaAktif.find(p => (p.sessionId || p.nisn) === sessionId);
+                if (target) target.status = 'Mengerjakan';
+                renderTabelMonitoring();
+
+                kirimAksiServer({
+                    action: 'update_status_peserta',
+                    sessionId: sessionId,
+                    status: 'Mengerjakan'
+                });
+            }
+        }
+
+        function tutupSemuaSesiAktif() {
+            if (confirm("Apakah Anda yakin ingin MENUTUP SELURUH SESI UJIAN yang sedang aktif? Semua paket akan dinonaktifkan dan peserta yang masih mengerjakan akan dihentikan.")) {
+                Object.keys(pengaturanSesi).forEach(k => {
+                    pengaturanSesi[k].aktif = false;
+                });
+                localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
+                renderPengaturanJadwalToken();
+
+                kirimAksiServer({
+                    action: 'tutup_semua_sesi',
+                    pengaturan: pengaturanSesi
+                });
+                alert("Seluruh sesi ujian telah ditutup.");
+            }
+        }
+
+        // ================= REKAP NILAI PER SESI / PAKET =================
+        async function muatRekapNilaiAdmin() {
+            const tbody = document.getElementById('admin-tabel-rekap');
+            tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500">Memuat rekap nilai dari Spreadsheet...</td></tr>';
+            try {
+                const res = await fetch(buildEndpointUrl({ action: 'rekap' }), { cache: 'no-store' });
+                const data = await res.json();
+                if (Array.isArray(data) && data.length > 0) {
+                    globalRekapCache = data.map(normalizeRekapRow);
+                    isiDropdownPaket();
+                    renderTabelRekap(globalRekapCache);
+                } else {
+                    globalRekapCache = [];
+                    tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Belum ada data rekap nilai di Spreadsheet.</td></tr>';
+                }
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-rose-500">Gagal memuat rekap: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        function getFilteredRekap() {
+            const filterPaketKey = normalizePaketKey(document.getElementById('filter-rekap-paket').value);
+            const filterTanggal = document.getElementById('filter-rekap-tanggal').value;
+
+            return (globalRekapCache || []).map(normalizeRekapRow).filter(item => {
+                const itemPaketKey = normalizePaketKey(item.paket);
+                const itemNisnKey = normalizePaketKey(item.nisn);
+                const matchPaket = !filterPaketKey ||
+                    itemPaketKey === filterPaketKey ||
+                    itemPaketKey.includes(filterPaketKey) ||
+                    filterPaketKey.includes(itemPaketKey) ||
+                    itemNisnKey === filterPaketKey ||
+                    itemNisnKey.includes(filterPaketKey);
+
+                const itemDateKey = extractDateKey(item.timestamp);
+                const matchTanggal = !filterTanggal || itemDateKey === filterTanggal;
+
+                return matchPaket && matchTanggal;
+            });
+        }
+
+        function renderTabelRekap(data) {
+            const tbody = document.getElementById('admin-tabel-rekap');
+            const filtered = getFilteredRekap();
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada data rekap yang sesuai dengan filter.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            filtered.forEach((item, idx) => {
+                const poinLabel = (item.benar !== "" || item.total !== "")
+                    ? `${item.benar !== "" ? item.benar : 0} / ${item.total !== "" ? item.total : "-"}`
+                    : "-";
+                const tr = document.createElement('tr');
+                tr.className = "border-b hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="p-3 border text-center">${idx + 1}</td>
+                    <td class="p-3 border">${formatWaktuRekap(item.timestamp)}</td>
+                    <td class="p-3 border font-bold text-slate-800">${escapeHtml(item.nama || '-')}</td>
+                    <td class="p-3 border">${escapeHtml(item.nisn || '-')}</td>
+                    <td class="p-3 border">${escapeHtml(item.paket || '-')}</td>
+                    <td class="p-3 border text-center">${escapeHtml(poinLabel)}</td>
+                    <td class="p-3 border text-center font-bold text-indigo-700">${escapeHtml(item.skor ?? 0)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function downloadRekapPerPaket() {
+            const filtered = getFilteredRekap();
+            if (filtered.length === 0) {
+                alert("Tidak ada data rekap untuk diunduh.");
+                return;
+            }
+
+            const filterPaket = document.getElementById('filter-rekap-paket').value || 'Semua_Paket';
+            let csvContent = "data:text/csv;charset=utf-8,No,Waktu,Nama,NISN,Paket,Skor,Benar,Salah,Total\n";
+            filtered.forEach((item, idx) => {
+                const fullRow = [
+                    idx + 1,
+                    item.timestamp,
+                    item.nama,
+                    item.nisn,
+                    item.paket,
+                    item.skor,
+                    item.benar,
+                    item.salah,
+                    item.total
+                ];
+                const safeRow = fullRow.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`);
+                csvContent += safeRow.join(",") + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Rekap_Nilai_${filterPaket.replace(/\s+/g, '_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function cetakRekapNilai() {
+            const filtered = getFilteredRekap();
+            if (filtered.length === 0) {
+                alert("Tidak ada data rekap untuk dicetak.");
+                return;
+            }
+
+            const paketLabel = document.getElementById('filter-rekap-paket').value || 'Semua Paket Soal';
+            const printWin = window.open('', '_blank');
+            let rowsHtml = '';
+            filtered.forEach((item, i) => {
+                rowsHtml += `
+                    <tr>
+                        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">${i + 1}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${formatWaktuRekap(item.timestamp)}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px; font-weight:bold;">${escapeHtml(item.nama || '-')}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(item.nisn || '-')}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px;">${escapeHtml(item.paket || '-')}</td>
+                        <td style="border:1px solid #cbd5e1; padding:6px; text-align:center; font-weight:bold;">${escapeHtml(item.skor ?? 0)}</td>
+                    </tr>
+                `;
+            });
+
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Rekap Nilai TKA - ${escapeHtml(paketLabel)}</title>
+                    <style>
+                        body { font-family: sans-serif; padding: 20px; color: #0f172a; }
+                        h1, h2, h3 { margin: 2px 0; text-align: center; }
+                        .kop { border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 16px; }
+                        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+                        th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px; }
+                    </style>
+                </head>
+                <body>
+                    <div class="kop">
+                        <h1>SDN TAMBAHREJO 02</h1>
+                        <h2>REKAPITULASI NILAI TES KEMAMPUAN AKADEMIK (TKA)</h2>
+                        <h3>Paket / Sesi: ${escapeHtml(paketLabel)}</h3>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Waktu</th>
+                                <th>Nama Peserta</th>
+                                <th>NISN / No. Tes</th>
+                                <th>Paket Soal</th>
+                                <th>Nilai Akhir</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <script>window.onload = function() { window.print(); }<\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+        }
+
+        // ================= CETAK PDF SOAL (DENGAN / TANPA KUNCI JAWABAN) =================
+        function downloadPdfPaketAdmin(paketId, includeKey = true) {
+            const paket = dbPaket.find(p => p.id === paketId);
+            if (!paket) return;
+            const paketCopy = JSON.parse(JSON.stringify(paket));
+            generatePrintView(paketCopy, includeKey);
+        }
+
+        function extractStandaloneHeaderTitle(text) {
+            let trimmed = String(text || "").trim();
+            if (!trimmed) return { headerTitle: "", bodyText: "" };
+
+            const firstSentenceBoldMatch = trimmed.match(
+                /^(?:<b>|<strong>)([\s\S]+?)(?:<\/b>|<\/strong>)(?:(?:\s*(?:<br\s*\/?>|\r?\n)+\s*)|(?=[.!?](?:\s|$|<br\s*\/?>|\r?\n)))([\s\S]*)$/i
+            );
+            if (firstSentenceBoldMatch) {
+                const titlePart = firstSentenceBoldMatch[1].trim();
+                const restPart = (firstSentenceBoldMatch[2] || "")
+                    .replace(/^(?:<br\s*\/?>|\r?\n)+/i, "")
+                    .trim();
+                if (titlePart) {
+                    return { headerTitle: titlePart, bodyText: restPart };
+                }
+            }
+
+            const lineSplitMatch = trimmed.match(/^([^\r\n]+?)(?:<br\s*\/?>|\r?\n)+([\s\S]+)$/i);
+            if (lineSplitMatch) {
+                const firstLine = lineSplitMatch[1].trim();
+                const restText = lineSplitMatch[2].trim();
+                const plainFirstLine = firstLine.replace(/<[^>]+>/g, "").trim();
+                const wordCount = plainFirstLine ? plainFirstLine.split(/\s+/).length : 0;
+                const endsWithSentencePunct = /[.!?,;:]$/.test(plainFirstLine);
+
+                if (
+                    plainFirstLine &&
+                    !endsWithSentencePunct &&
+                    wordCount > 0 &&
+                    wordCount <= 12 &&
+                    plainFirstLine.length <= 90
+                ) {
+                    return { headerTitle: firstLine, bodyText: restText };
+                }
+            }
+
+            return { headerTitle: "", bodyText: trimmed };
+        }
+
+        function parsePaketSoalForPrint(questions) {
+            return questions.map(q => {
+                let cols = [];
+                let rows = [];
+                let options = Array.isArray(q.options)
+                    ? q.options.map(opt => unescapeMediaAndFormatTags(opt))
+                    : [];
+                let rawQText = unescapeMediaAndFormatTags(String(q.question || "")).trim();
+
+                let headerTitle = "";
+                let bodyText = rawQText;
+
+                if (q.type === 'grid') {
+                    let parts = rawQText.split('|').map(x => x.trim()).filter(x => x.length > 0);
+                    if (parts.length > 0) {
+                        let extracted = extractStandaloneHeaderTitle(parts[0]);
+                        headerTitle = extracted.headerTitle;
+                        bodyText = extracted.bodyText;
+                        rows = parts.slice(1).map(r => unescapeMediaAndFormatTags(r));
+                    }
+                    if (rows.length === 0) {
+                        rows = [unescapeMediaAndFormatTags(bodyText)];
+                        bodyText = "";
+                    }
+                    cols = (options.length > 0 ? options : ["Sesuai", "Tidak Sesuai"]).map(c => unescapeMediaAndFormatTags(c));
+                } else {
+                    let extracted = extractStandaloneHeaderTitle(rawQText);
+                    headerTitle = unescapeMediaAndFormatTags(extracted.headerTitle);
+                    bodyText = unescapeMediaAndFormatTags(extracted.bodyText);
+                }
+
+                return { ...q, headerTitle, question: bodyText, rawFullQuestion: rawQText, options, cols, rows };
+            });
+        }
+
+        function generatePrintView(paket, includeKey) {
+            let parsedQuestions = parsePaketSoalForPrint(paket.questions || []);
+            let printWindow = window.open('', '_blank');
+            const subJudulDoc = includeKey
+                ? "Soal latihan persiapan TKA (Dokumen Admin & Kunci Jawaban)"
+                : "Soal latihan persiapan TKA (Naskah Soal Tanpa Kunci Jawaban)";
+
+            let htmlContent = `
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>${includeKey ? 'Lembar Soal & Kunci' : 'Naskah Soal'} - ${escapeHtml(paket.title)}</title>
+                    <script src="https://cdn.tailwindcss.com"><\/script>
+                    <style>
+                        :root {
+                            --logo-url: url('https://lh3.googleusercontent.com/d/1MdFkqvAdllgeAjiCdkeD8g2z6nX710zu');
+                        }
+                        body { background: white; color: black; font-family: sans-serif; padding: 20px; }
+                        .watermark-bg { position: relative; }
+                        .watermark-bg::before {
+                            content: "";
+                            position: absolute;
+                            top: 0; left: 0; right: 0; bottom: 0;
+                            background-image: var(--logo-url);
+                            background-repeat: no-repeat;
+                            background-position: center;
+                            background-size: 300px auto;
+                            opacity: 0.03;
+                            pointer-events: none;
+                            z-index: 0;
+                        }
+                        .watermark-bg > * { position: relative; z-index: 1; }
+                        .soal-item { break-inside: avoid; page-break-inside: avoid; background: white; border: 1px solid #cbd5e1; border-radius: 1rem; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+                        .soal-judul-format { text-align: center; font-weight: bold; margin-bottom: 12px; }
+                        .soal-teks-format { text-align: justify; white-space: pre-line; line-height: 1.7; }
+                        img {
+                            display: block;
+                            max-width: 100%;
+                            height: auto;
+                            margin: 8px 0;
+                            break-inside: avoid;
+                            page-break-inside: avoid;
+                        }
+                    </style>
+                </head>
+                <body class="bg-white">
+                    <div class="print-kop text-center mb-6 border-b-2 border-slate-800 pb-4">
+                        <h1 class="text-xl font-bold uppercase tracking-wide">SDN TAMBAHREJO 02</h1>
+                        <h2 class="text-base font-semibold text-slate-700 mt-1">${subJudulDoc}</h2>
+                        <h3 class="text-sm font-bold text-indigo-700 uppercase mt-1">${escapeHtml(paket.title)}</h3>
+                    </div>
+                    <div class="space-y-4">
+            `;
+
+            const hurufOpsi = ['A', 'B', 'C', 'D', 'E'];
+            parsedQuestions.forEach((s, idx) => {
+                let kunci = String(s.answer || "").trim().toUpperCase();
+                htmlContent += `<div class="soal-item watermark-bg space-y-3">`;
+                htmlContent += `
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <span class="text-sm font-bold text-indigo-600">Soal No. ${idx + 1}</span>
+                        <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">Skor Maks: 3</span>
+                    </div>
+                `;
+
+                if (s.headerTitle) {
+                    htmlContent += `<h4 class="soal-judul-format text-slate-900 text-base">${s.headerTitle}</h4>`;
+                }
+                if (s.question) {
+                    htmlContent += `<div class="font-medium text-slate-800 text-base leading-relaxed soal-teks-format">${s.question}</div>`;
+                }
+
+                if (s.type === 'mc') {
+                    htmlContent += '<p class="text-xs text-indigo-600 mb-2 font-semibold">* Pilih 1 jawaban yang benar</p><div class="space-y-2.5">';
+                    s.options.forEach((opt, oIdx) => {
+                        let kode = hurufOpsi[oIdx] || (oIdx + 1);
+                        let isKunci = includeKey && (kunci === kode);
+                        let styleBox = isKunci ? "border-2 border-emerald-500 bg-emerald-50/50 font-bold text-emerald-800" : "border border-slate-200 bg-white text-slate-700";
+                        htmlContent += `
+                            <div class="flex items-start space-x-3 p-3.5 rounded-xl ${styleBox}" style="break-inside: avoid; page-break-inside: avoid;">
+                                <div class="mt-0.5 w-4 h-4 rounded-full border border-slate-400 bg-white flex items-center justify-center shrink-0"></div>
+                                <div class="flex items-start space-x-2">
+                                    <span class="font-bold min-w-[20px]">${kode}.</span>
+                                    <span class="text-sm leading-normal">${opt} ${isKunci ? ' <span style="color: #16a34a;">(Kunci Jawaban)</span>' : ''}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    htmlContent += '</div>';
+                } else if (s.type === 'checkbox') {
+                    htmlContent += '<p class="text-xs text-indigo-600 mb-2 font-semibold">* Pilih minimal 2 jawaban yang benar</p><div class="space-y-2.5">';
+                    let kunciArr = kunci.split(',').map(x => x.trim());
+                    s.options.forEach((opt, oIdx) => {
+                        let kode = hurufOpsi[oIdx] || (oIdx + 1);
+                        let isKunci = includeKey && kunciArr.includes(kode);
+                        let styleBox = isKunci ? "border-2 border-emerald-500 bg-emerald-50/50 font-bold text-emerald-800" : "border border-slate-200 bg-white text-slate-700";
+                        htmlContent += `
+                            <div class="flex items-start space-x-3 p-3.5 rounded-xl ${styleBox}" style="break-inside: avoid; page-break-inside: avoid;">
+                                <div class="mt-0.5 w-4 h-4 rounded-sm border border-slate-400 bg-white shrink-0"></div>
+                                <div class="flex items-start space-x-2">
+                                    <span class="font-bold min-w-[20px]">${kode}.</span>
+                                    <span class="text-sm leading-normal">${opt} ${isKunci ? ' <span style="color: #16a34a;">(Kunci Jawaban)</span>' : ''}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    htmlContent += '</div>';
+                } else if (s.type === 'grid') {
+                    htmlContent += '<p class="text-xs text-indigo-600 mb-2 font-semibold">* Jawab semua pernyataan pada tabel</p><div class="overflow-x-auto border rounded-xl"><table class="w-full text-sm border-collapse bg-white"><thead><tr class="bg-slate-100 text-slate-700"><th class="p-3 border text-left">Pernyataan</th>';
+                    let cols = s.cols && s.cols.length > 0 ? s.cols : ["Sesuai", "Tidak Sesuai"];
+                    cols.forEach(c => { htmlContent += `<th class="p-3 border text-center font-semibold">${c}</th>`; });
+                    htmlContent += '</tr></thead><tbody>';
+                    let kunciArr = includeKey ? String(s.answer || "").split(',').map(x => x.trim()) : [];
+                    let rows = s.rows && s.rows.length > 0 ? s.rows : [];
+                    rows.forEach((rowText, rIdx) => {
+                        htmlContent += `<tr class="border-b" style="break-inside: avoid; page-break-inside: avoid;"><td class="p-3 border text-slate-700 font-medium">${rowText}</td>`;
+                        cols.forEach((_, cIdx) => {
+                            let isKKey = includeKey && (kunciArr[rIdx] == cIdx);
+                            htmlContent += `<td class="p-3 border text-center ${isKKey ? 'bg-emerald-50 text-emerald-800 font-bold' : ''}">
+                                <div class="w-4 h-4 rounded-sm border border-slate-400 bg-white mx-auto flex items-center justify-center">
+                                    ${isKKey ? '<span style="color: #16a34a; font-size: 10px;">✓</span>' : ''}
+                                </div>
+                            </td>`;
+                        });
+                        htmlContent += '</tr>';
+                    });
+                    htmlContent += '</tbody></table></div>';
+                }
+
+                htmlContent += `</div>`;
+            });
+
+            htmlContent += `
+                    </div>
+                    <script>
+                        (function() {
+                            document.querySelectorAll('.soal-teks-format, .soal-judul-format, td').forEach(el => {
+                                if (el.innerHTML.includes('&lt;img') || el.innerHTML.includes('&lt;b&gt;') || el.innerHTML.includes('&lt;br')) {
+                                    el.innerHTML = el.innerHTML
+                                        .replace(/&lt;/gi, '<')
+                                        .replace(/&gt;/gi, '>')
+                                        .replace(/&quot;/gi, '"')
+                                        .replace(/&#039;/gi, "'");
+                                }
+                            });
+
+                            function triggerPrintWhenReady() {
+                                const imgs = Array.from(document.images || []);
+                                if (imgs.length === 0) {
+                                    window.print();
+                                    return;
+                                }
+                                let remaining = imgs.filter(img => !img.complete).length;
+                                if (remaining === 0) {
+                                    window.print();
+                                    return;
+                                }
+                                let printed = false;
+                                const doPrint = () => {
+                                    if (!printed) {
+                                        printed = true;
+                                        window.print();
+                                    }
+                                };
+                                imgs.forEach(img => {
+                                    if (!img.complete) {
+                                        img.addEventListener('load', () => {
+                                            remaining--;
+                                            if (remaining <= 0) doPrint();
+                                        }, { once: true });
+                                        img.addEventListener('error', () => {
+                                            remaining--;
+                                            if (remaining <= 0) doPrint();
+                                        }, { once: true });
+                                    }
+                                });
+                                setTimeout(doPrint, 2500);
+                            }
+                            window.onload = triggerPrintWhenReady;
+                        })();
+                    <\/script>
+                </body>
+                </html>
+            `;
+
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+            printWindow.focus();
+        }
+
+        // ================= KOMUNIKASI SERVER (APPS SCRIPT) =================
+        async function kirimAksiServer(payload) {
+            try {
+                await fetch(PERMANENT_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (err) {
+                console.error("Gagal mengirim aksi ke server:", err);
+            }
+        }
+    </script>
+</body>
+</html>
