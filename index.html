@@ -359,7 +359,7 @@
                     <div class="flex justify-between items-center border-b pb-3">
                         <div>
                             <h3 class="font-bold text-base text-slate-800">Daftar Paket Soal Tersedia</h3>
-                            <p class="text-xs text-slate-500">Pilih untuk mengunduh lembar soal <strong>dengan kunci jawaban</strong> atau <strong>tanpa kunci jawaban</strong> (PDF).</p>
+                            <p class="text-xs text-slate-500">Pilih untuk mengatur <strong>Waktu & Token</strong>, atau mengunduh lembar soal <strong>dengan kunci jawaban</strong> maupun <strong>tanpa kunci jawaban</strong> (PDF).</p>
                         </div>
                     </div>
                     <div id="admin-daftar-paket" class="space-y-3"></div>
@@ -483,6 +483,66 @@
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- MODAL ATUR WAKTU & TOKEN PER PAKET (SINKRON PENGATURAN SESI) -->
+    <div id="modal-waktu-token" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold">Atur Waktu & Token</h3>
+                    <p id="modal-wt-paket-label" class="text-xs text-amber-300 font-medium truncate">-</p>
+                </div>
+                <button type="button" onclick="tutupModalWaktuToken()" class="text-slate-300 hover:text-white text-xl leading-none px-1">&times;</button>
+            </div>
+
+            <form onsubmit="simpanWaktuTokenPaketModal(event)" class="p-5 space-y-4 text-sm">
+                <input type="hidden" id="modal-wt-paket-id">
+
+                <div>
+                    <label for="modal-wt-token" class="block text-xs font-semibold text-slate-700 mb-1">Token Ujian</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="modal-wt-token" required maxlength="15" placeholder="Contoh: TKA2026" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg uppercase font-mono font-bold tracking-wider focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button type="button" onclick="acakTokenModal()" class="px-3 py-2 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-lg text-xs font-bold border border-amber-300 transition">
+                            🎲 Acak
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="modal-wt-durasi" class="block text-xs font-semibold text-slate-700 mb-1">Durasi Waktu (Menit)</label>
+                        <input type="number" id="modal-wt-durasi" required min="1" max="600" placeholder="60" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div class="flex items-end pb-1.5">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                            <input type="checkbox" id="modal-wt-aktif" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
+                            <span class="text-xs font-semibold text-slate-700">Sesi Paket Aktif</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="modal-wt-mulai" class="block text-xs font-semibold text-slate-700 mb-1">Waktu Mulai (Opsional)</label>
+                        <input type="datetime-local" id="modal-wt-mulai" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label for="modal-wt-selesai" class="block text-xs font-semibold text-slate-700 mb-1">Waktu Selesai (Opsional)</label>
+                        <input type="datetime-local" id="modal-wt-selesai" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="tutupModalWaktuToken()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">
+                        Batal
+                    </button>
+                    <button type="submit" id="btn-simpan-modal-wt" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">
+                        💾 Simpan ke PengaturanSesi
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script>
@@ -768,6 +828,47 @@
                 .toLowerCase();
         }
 
+        function getKonfigurasiSesiPaket(paketOrId) {
+            const rawId = typeof paketOrId === "string"
+                ? paketOrId
+                : (paketOrId?.id || paketOrId?.title || "");
+            const paketObj = typeof paketOrId === "object" && paketOrId
+                ? paketOrId
+                : dbPaket.find(p => p.id === rawId || p.title === rawId);
+
+            const candidates = [
+                paketObj?.id,
+                paketObj?.title,
+                rawId
+            ].filter(Boolean);
+
+            for (let i = 0; i < candidates.length; i++) {
+                if (pengaturanSesi[candidates[i]]) return pengaturanSesi[candidates[i]];
+            }
+
+            const targetKey = normalizePaketKey(paketObj?.title || paketObj?.id || rawId);
+            const matchedKey = Object.keys(pengaturanSesi).find(k => normalizePaketKey(k) === targetKey);
+            if (matchedKey) return pengaturanSesi[matchedKey];
+
+            return {
+                token: localStorage.getItem('cbt_token') || 'TKA2026',
+                durasi: 60,
+                waktuMulai: '',
+                waktuSelesai: '',
+                aktif: true
+            };
+        }
+
+        function toDatetimeLocalInput(val) {
+            if (!val) return "";
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(str)) return str;
+            const d = new Date(str);
+            if (isNaN(d.getTime())) return "";
+            const pad = n => String(n).padStart(2, "0");
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
         async function sinkronisasiPengaturanSesiServer() {
             try {
                 const res = await fetch(buildEndpointUrl({ action: 'sesi' }), { cache: 'no-store' });
@@ -791,6 +892,90 @@
             } catch (err) {
                 console.log("Menggunakan pengaturan sesi lokal:", err);
             }
+        }
+
+        // ================= MENU KLIK & MODAL ATUR WAKTU & TOKEN =================
+        function bukaModalWaktuTokenPaket(paketId) {
+            const paket = dbPaket.find(p => p.id === paketId || p.title === paketId) || { id: paketId, title: paketId };
+            const cfg = getKonfigurasiSesiPaket(paket);
+
+            document.getElementById('modal-wt-paket-id').value = paket.id || paketId;
+            document.getElementById('modal-wt-paket-label').textContent = `${paket.title || paketId} (${paket.id || paketId})`;
+            document.getElementById('modal-wt-token').value = String(cfg.token || 'TKA2026').toUpperCase();
+            document.getElementById('modal-wt-durasi').value = parseInt(cfg.durasi, 10) || 60;
+            document.getElementById('modal-wt-aktif').checked = cfg.aktif !== false && String(cfg.aktif).toLowerCase() !== 'false';
+            document.getElementById('modal-wt-mulai').value = toDatetimeLocalInput(cfg.waktuMulai);
+            document.getElementById('modal-wt-selesai').value = toDatetimeLocalInput(cfg.waktuSelesai);
+
+            document.getElementById('modal-waktu-token').classList.remove('hidden');
+        }
+
+        function tutupModalWaktuToken() {
+            document.getElementById('modal-waktu-token').classList.add('hidden');
+        }
+
+        function acakTokenModal() {
+            const el = document.getElementById('modal-wt-token');
+            if (el) el.value = generateRandomToken();
+        }
+
+        async function simpanWaktuTokenPaketModal(e) {
+            e.preventDefault();
+            const paketId = document.getElementById('modal-wt-paket-id').value.trim();
+            const token = document.getElementById('modal-wt-token').value.trim().toUpperCase();
+            const durasi = parseInt(document.getElementById('modal-wt-durasi').value, 10) || 60;
+            const aktif = document.getElementById('modal-wt-aktif').checked;
+            const waktuMulai = document.getElementById('modal-wt-mulai').value || '';
+            const waktuSelesai = document.getElementById('modal-wt-selesai').value || '';
+
+            if (!paketId || !token) return;
+
+            const btn = document.getElementById('btn-simpan-modal-wt');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Menyimpan...";
+
+            const paketObj = dbPaket.find(p => p.id === paketId || p.title === paketId);
+            const targetKeys = [paketObj?.id, paketObj?.title, paketId].filter((v, i, arr) => v && arr.indexOf(v) === i);
+
+            targetKeys.forEach(k => {
+                pengaturanSesi[k] = {
+                    ...(pengaturanSesi[k] || {}),
+                    paketId: k,
+                    token,
+                    durasi,
+                    waktuMulai,
+                    waktuSelesai,
+                    aktif,
+                    updatedAt: new Date().toISOString()
+                };
+            });
+
+            const durasiMap = JSON.parse(localStorage.getItem('cbt_paket_durasi')) || {};
+            targetKeys.forEach(k => {
+                durasiMap[k] = durasi;
+            });
+
+            localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
+            localStorage.setItem('cbt_paket_durasi', JSON.stringify(durasiMap));
+
+            await kirimAksiServer({
+                action: 'save_sesi',
+                paketId: paketObj?.id || paketId,
+                token,
+                durasi,
+                waktuMulai,
+                waktuSelesai,
+                aktif
+            });
+
+            btn.disabled = false;
+            btn.textContent = origText;
+
+            renderDaftarPaketAdmin();
+            renderPengaturanJadwalToken();
+            tutupModalWaktuToken();
+            alert(`Waktu (${durasi} menit) dan Token (${token}) untuk "${paketObj?.title || paketId}" telah disimpan & disinkronkan ke PengaturanSesi.`);
         }
 
         // ================= AUTENTIKASI ADMIN / PROKTOR =================
@@ -1376,7 +1561,7 @@
                         .kartu-kop-teks {
                             flex: 1;
                             text-align: center;
-                            padding-right: 8mm; /* menyeimbangkan posisi teks agar tetap di tengah secara visual */
+                            padding-right: 8mm;
                         }
                         .kop-baris-1 {
                             font-size: 8.8pt;
@@ -1679,22 +1864,29 @@
             }
             container.innerHTML = '';
             dbPaket.forEach((p, idx) => {
-                const sesi = pengaturanSesi[p.id] || { token: 'TKA2026', durasi: 60, aktif: true };
+                const sesi = getKonfigurasiSesiPaket(p);
+                const statusBadge = sesi.aktif !== false
+                    ? '<span class="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded">Aktif</span>'
+                    : '<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded">Ditutup</span>';
                 const div = document.createElement('div');
                 div.className = "flex flex-wrap justify-between items-center bg-slate-50 p-4 rounded-xl border border-slate-200 gap-3";
                 div.innerHTML = `
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-[11px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">${p.id}</span>
-                            <p class="font-bold text-slate-800 text-sm">${p.title}</p>
+                            <p class="font-bold text-slate-800 text-sm">${escapeHtml(p.title)}</p>
+                            ${statusBadge}
                         </div>
                         <p class="text-xs text-slate-500 mt-1">
                             Jumlah: <strong>${p.questions ? p.questions.length : 0} Soal</strong> • 
                             Durasi: <strong>${sesi.durasi || 60} Menit</strong> • 
-                            Token: <strong class="text-amber-700">${sesi.token || '-'}</strong>
+                            Token: <strong class="text-amber-700">${escapeHtml(sesi.token || '-')}</strong>
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="bukaModalWaktuTokenPaket('${encodeURIComponent(p.id)}')" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
+                            ⏱ Waktu & Token
+                        </button>
                         <button type="button" onclick="downloadPdfPaketAdmin('${p.id}', true)" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">
                             📥 Soal + Kunci (PDF)
                         </button>
@@ -1745,21 +1937,15 @@
             }
             container.innerHTML = '';
             dbPaket.forEach(p => {
-                const cfg = pengaturanSesi[p.id] || {
-                    token: localStorage.getItem('cbt_token') || 'TKA2026',
-                    durasi: 60,
-                    waktuMulai: '',
-                    waktuSelesai: '',
-                    aktif: true
-                };
+                const cfg = getKonfigurasiSesiPaket(p);
 
                 const card = document.createElement('div');
                 card.className = "bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-3";
                 card.innerHTML = `
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
                         <div>
-                            <span class="text-xs font-bold text-indigo-700">${p.title}</span>
-                            <span class="text-[11px] text-slate-500 ml-2">(${p.id} • ${p.questions ? p.questions.length : 0} Soal)</span>
+                            <span class="text-xs font-bold text-indigo-700">${escapeHtml(p.title)}</span>
+                            <span class="text-[11px] text-slate-500 ml-2">(${escapeHtml(p.id)} • ${p.questions ? p.questions.length : 0} Soal)</span>
                         </div>
                         <label class="flex items-center space-x-2 text-xs font-bold cursor-pointer">
                             <input type="checkbox" id="aktif-${p.id}" ${cfg.aktif !== false ? 'checked' : ''} class="rounded text-emerald-600">
@@ -1770,7 +1956,7 @@
                         <div>
                             <label class="block text-[11px] font-medium text-slate-600 mb-1">Token Akses Paket</label>
                             <div class="flex gap-1">
-                                <input type="text" id="token-${p.id}" value="${cfg.token}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs uppercase font-bold tracking-wider bg-white">
+                                <input type="text" id="token-${p.id}" value="${escapeHtml(cfg.token || 'TKA2026')}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs uppercase font-bold tracking-wider bg-white">
                                 <button type="button" onclick="acakTokenPaket('${p.id}')" title="Generate Token Baru" class="bg-amber-100 hover:bg-amber-200 text-amber-800 px-2.5 py-1.5 rounded-lg text-xs font-bold">🎲</button>
                             </div>
                         </div>
@@ -1780,11 +1966,11 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-medium text-slate-600 mb-1">Waktu Tes Dimulai</label>
-                            <input type="datetime-local" id="mulai-${p.id}" value="${cfg.waktuMulai || ''}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                            <input type="datetime-local" id="mulai-${p.id}" value="${toDatetimeLocalInput(cfg.waktuMulai)}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white">
                         </div>
                         <div>
                             <label class="block text-[11px] font-medium text-slate-600 mb-1">Waktu Tes Berakhir</label>
-                            <input type="datetime-local" id="selesai-${p.id}" value="${cfg.waktuSelesai || ''}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white">
+                            <input type="datetime-local" id="selesai-${p.id}" value="${toDatetimeLocalInput(cfg.waktuSelesai)}" class="w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white">
                         </div>
                     </div>
                 `;
@@ -1932,6 +2118,7 @@
                 });
                 localStorage.setItem('cbt_pengaturan_sesi', JSON.stringify(pengaturanSesi));
                 renderPengaturanJadwalToken();
+                renderDaftarPaketAdmin();
 
                 kirimAksiServer({
                     action: 'tutup_semua_sesi',
